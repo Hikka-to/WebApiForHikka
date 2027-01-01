@@ -1,63 +1,49 @@
-﻿using System.Drawing;
-using Microsoft.AspNetCore.Http;
-using Microsoft.VisualBasic;
+﻿using Microsoft.AspNetCore.Http;
+using SkiaSharp;
 
 namespace WebApiForHikka.SharedFunction.Helpers.ColorHelper;
 
 public class ColorHelper : IColorHelper
 {
+    public const int MaxImageDimension = 8192;
+
     public List<int> GetListOfColorsFromImage(IFormFile file)
     {
-        if (file == null || file.Length == 0) throw new ArgumentException("No file was provided.");
+        if (file == null || file.Length == 0)
+            throw new ArgumentException("No file was provided.", nameof(file));
 
-        // Create a bitmap from the uploaded file
-        using var memoryStream = new MemoryStream();
-        file.CopyTo(memoryStream);
-#pragma warning disable CA1416
-        var image = new Bitmap(memoryStream);
+        using var inputStream = file.OpenReadStream();
+        using var codec = SKCodec.Create(inputStream)
+            ?? throw new ArgumentException("Invalid or unsupported image file.", nameof(file));
 
-        // Get the width and height of the image
-        var width = image.Width;
-        var height = image.Height;
+        var info = codec.Info;
+        if (info.Width <= 0 || info.Height <= 0 || info.Width > MaxImageDimension || info.Height > MaxImageDimension)
+            throw new ArgumentException(
+                $"Image dimensions ({info.Width}x{info.Height}) are out of the allowed range (1..{MaxImageDimension}).",
+                nameof(file));
 
+        using var bitmap = SKBitmap.Decode(codec)
+            ?? throw new ArgumentException("Failed to decode image.", nameof(file));
 
-        // Calculate coordinates for the middle left, middle right, top, and bottom pixels
-        var middleLeft = new Point(0, height / 2);
-        var middleRight = new Point(width - 1, height / 2);
-        var topMiddle = new Point(width / 2, 0);
-        var bottomMiddle = new Point(width / 2, height - 1);
+        var width = bitmap.Width;
+        var height = bitmap.Height;
 
-        // Initialize a list to hold the RGB values
-        var pixelColors = new List<int>();
+        var middleLeft = bitmap.GetPixel(0, height / 2);
+        var middleRight = bitmap.GetPixel(width - 1, height / 2);
+        var topMiddle = bitmap.GetPixel(width / 2, 0);
+        var bottomMiddle = bitmap.GetPixel(width / 2, height - 1);
 
-        // Add the RGB values of the pixels to the list
-        pixelColors.Add(
-            Information.RGB(
-                image.GetPixel(middleLeft.X, middleLeft.Y).R,
-                image.GetPixel(middleLeft.X, middleLeft.Y).G,
-                image.GetPixel(middleLeft.X, middleLeft.Y).B
-            )
-        );
+        return
+        [
+            PackRgb(middleLeft),
+            PackRgb(middleRight),
+            PackRgb(topMiddle),
+            PackRgb(bottomMiddle)
+        ];
+    }
 
-        pixelColors.Add(Information.RGB(
-            image.GetPixel(middleRight.X, middleRight.Y).R,
-            image.GetPixel(middleRight.X, middleRight.Y).G,
-            image.GetPixel(middleRight.X, middleRight.Y).B
-        ));
-
-        pixelColors.Add(Information.RGB(
-            image.GetPixel(topMiddle.X, topMiddle.Y).R,
-            image.GetPixel(topMiddle.X, topMiddle.Y).G,
-            image.GetPixel(topMiddle.X, topMiddle.Y).B
-        ));
-
-        pixelColors.Add(Information.RGB(
-            image.GetPixel(bottomMiddle.X, bottomMiddle.Y).R,
-            image.GetPixel(bottomMiddle.X, bottomMiddle.Y).G,
-            image.GetPixel(bottomMiddle.X, bottomMiddle.Y).B
-        ));
-#pragma warning restore CA1416
-
-        return pixelColors;
+    private static int PackRgb(SKColor color)
+    {
+        return (color.Red << 16) | (color.Green << 8) | color.Blue;
     }
 }

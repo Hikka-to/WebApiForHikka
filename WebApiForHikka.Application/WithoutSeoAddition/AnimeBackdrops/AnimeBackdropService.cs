@@ -13,6 +13,11 @@ public class AnimeBackdropService(IAnimeBackdropRepository repository, IFileHelp
         return Repository.GetAllBackdropForAnime(id);
     }
 
+    public Task<List<AnimeBackdrop>> GetAllBackdropForAnimeAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return Repository.GetAllBackdropForAnimeAsync(id, cancellationToken);
+    }
+
     public Task<string?> GetImagePathAsync(Guid id)
     {
         return Repository.GetImagePathAsync(id);
@@ -21,10 +26,11 @@ public class AnimeBackdropService(IAnimeBackdropRepository repository, IFileHelp
     public override async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var backdrop = await Repository.GetAsync(id, cancellationToken);
+        var imagePath = backdrop?.Path;
 
-        if (backdrop?.Path != null)
-            fileHelper.DeleteFile(backdrop.Path);
         await Repository.DeleteAsync(id, cancellationToken);
-    }
 
-   }
+        if (!string.IsNullOrWhiteSpace(imagePath))
+            fileHelper.DeleteFile(imagePath);
+    }
+}

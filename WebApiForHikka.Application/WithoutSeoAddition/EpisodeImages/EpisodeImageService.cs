@@ -15,13 +15,21 @@ public class EpisodeImageService(IEpisodeImageRepository repository, IFileHelper
     public override async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var episodeImage = await Repository.GetAsync(id, cancellationToken);
+        var imagePath = episodeImage?.Path;
+
         await Repository.DeleteAsync(id, cancellationToken);
-        if (episodeImage?.Path != null)
-            fileHelper.DeleteFile(episodeImage.Path);
+
+        if (!string.IsNullOrWhiteSpace(imagePath))
+            fileHelper.DeleteFile(imagePath);
     }
 
     public IQueryable<EpisodeImage> GetEpisodeImagesForEpisode(Guid id)
     {
         return Repository.GetEpisodeImagesForEpisode(id);
+    }
+
+    public Task<List<EpisodeImage>> GetEpisodeImagesForEpisodeAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return Repository.GetEpisodeImagesForEpisodeAsync(id, cancellationToken);
     }
 }

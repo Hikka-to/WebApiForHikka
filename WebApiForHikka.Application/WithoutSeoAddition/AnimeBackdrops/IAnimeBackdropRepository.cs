@@ -9,4 +9,6 @@ public interface IAnimeBackdropRepository : ICrudRepository<AnimeBackdrop>
 
     public IQueryable<AnimeBackdrop> GetAllBackdropForAnime(Guid id);
 
+    public Task<List<AnimeBackdrop>> GetAllBackdropForAnimeAsync(Guid id, CancellationToken cancellationToken = default);
+
 }

@@ -23,15 +23,17 @@ public class AnimeService(
 
     public override async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        var backdrops =  animeBackdropService.GetAllBackdropForAnime(id);
+        var backdrops = await animeBackdropService.GetAllBackdropForAnimeAsync(id, cancellationToken);
 
-        foreach (var item in backdrops) await animeBackdropService.DeleteAsync(item.Id, cancellationToken);
+        foreach (var item in backdrops)
+            await animeBackdropService.DeleteAsync(item.Id, cancellationToken);
 
         var anime = await Repository.GetAsync(id, cancellationToken);
-
-        if (anime?.PosterPath != null)
-            fileHelper.DeleteFile(anime.PosterPath);
+        var posterPath = anime?.PosterPath;
 
         await Repository.DeleteAsync(id, cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(posterPath))
+            fileHelper.DeleteFile(posterPath);
     }
 }

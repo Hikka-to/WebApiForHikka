@@ -10,14 +10,16 @@ public class UserService(IUserRepository repository, IFileHelper fileHelper)
     public override async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var user = await Repository.GetAsync(id, cancellationToken);
-
-        if (user?.BackdropPath != null)
-            fileHelper.DeleteFile(user.BackdropPath);
-
-        if (user?.AvatarPath != null)
-            fileHelper.DeleteFile(user.AvatarPath);
+        var backdropPath = user?.BackdropPath;
+        var avatarPath = user?.AvatarPath;
 
         await Repository.DeleteAsync(id, cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(backdropPath))
+            fileHelper.DeleteFile(backdropPath);
+
+        if (!string.IsNullOrWhiteSpace(avatarPath))
+            fileHelper.DeleteFile(avatarPath);
     }
 
     public async Task<User?> AuthenticateUserAsync(string email, string password, CancellationToken cancellationToken)

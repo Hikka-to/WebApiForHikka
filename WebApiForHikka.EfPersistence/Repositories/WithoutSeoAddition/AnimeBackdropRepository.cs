@@ -13,6 +13,11 @@ public class AnimeBackdropRepository(HikkaDbContext dbContext)
         return DbContext.Set<AnimeBackdrop>().Where(i => i.Anime.Id == id);
     }
 
+    public Task<List<AnimeBackdrop>> GetAllBackdropForAnimeAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return DbContext.Set<AnimeBackdrop>().Where(i => i.Anime.Id == id).ToListAsync(cancellationToken);
+    }
+
     public async Task<string?> GetImagePathAsync(Guid id)
     {
         return (await DbContext.Set<AnimeBackdrop>().FirstOrDefaultAsync(i => i.Id == id))?.Path;
