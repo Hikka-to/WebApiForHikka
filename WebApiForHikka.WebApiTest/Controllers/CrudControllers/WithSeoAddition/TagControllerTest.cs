@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using FluentAssertions;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using WebApiForHikka.Application.SeoAdditions;
 using WebApiForHikka.Application.WithSeoAddition.Tags;
 using WebApiForHikka.Domain.Models.WithSeoAddition;
@@ -71,5 +73,65 @@ public class TagControllerTest : CrudControllerBaseWithSeoAddition<
     protected override UpdateTagDto GetUpdateDtoSample()
     {
         return GetTagModels.GetUpdateDtoSample();
+    }
+
+    [Fact]
+    public async Task TagController_GetAllGenres_ReturnsOnlyGenreTags()
+    {
+        var serviceCollection = new ServiceCollection();
+        var services = GetAllServices(serviceCollection);
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+        var controller = await GetController(services, serviceProvider);
+
+        var genreTag = GetModelSample();
+        genreTag.IsGenre = true;
+        genreTag.Name = "ActionGenre";
+
+        var nonGenreTag = GetModelSample();
+        nonGenreTag.IsGenre = false;
+        nonGenreTag.Name = "NotAGenre";
+
+        await services.CrudService.CreateAsync(genreTag, CancellationToken);
+        await services.CrudService.CreateAsync(nonGenreTag, CancellationToken);
+
+        var pagination = new WebApiForHikka.Dtos.Dto.SharedDtos.FilterPaginationDto
+        {
+            Filters = [],
+            Sorts = [],
+            PageNumber = 1,
+            PageSize = 10
+        };
+
+        var result = await controller.GetAllGenres(pagination, CancellationToken) as OkObjectResult;
+
+        result.Should().NotBeNull();
+        var page = result!.Value.Should().BeOfType<ReturnPageDto<GetTagDto>>().Subject;
+        page.Total.Should().Be(1);
+        page.Models.Should().ContainSingle(t => t.Id == genreTag.Id && t.IsGenre);
+    }
+
+    [Fact]
+    public async Task TagController_GetAllGenresAndCharacterTags_ValidateModelState()
+    {
+        var serviceCollection = new ServiceCollection();
+        var services = GetAllServices(serviceCollection);
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+        var controller = await GetController(services, serviceProvider);
+
+        controller.ModelState.AddModelError("PageSize", "Invalid");
+
+        var pagination = new WebApiForHikka.Dtos.Dto.SharedDtos.FilterPaginationDto
+        {
+            Filters = [],
+            Sorts = [],
+            PageNumber = 1,
+            PageSize = 10
+        };
+
+        var genresResult = await controller.GetAllGenres(pagination, CancellationToken);
+        var characterTagsResult = await controller.GetAllTagsForCharacters(pagination, CancellationToken);
+
+        genresResult.Should().BeOfType<BadRequestObjectResult>();
+        characterTagsResult.Should().BeOfType<BadRequestObjectResult>();
     }
 }

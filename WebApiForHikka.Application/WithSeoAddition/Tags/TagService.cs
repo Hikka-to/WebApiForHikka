@@ -14,4 +14,10 @@ public class TagService(ITagRepository repository)
     {
         return _repository.GetAllTagForCharactersAsync(dto, cancellationToken);
     }
+
+    public Task<PaginatedCollection<Tag>> GetAllGenresAsync(FilterPagination dto,
+        CancellationToken cancellationToken)
+    {
+        return _repository.GetAllGenresAsync(dto, cancellationToken);
+    }
 }

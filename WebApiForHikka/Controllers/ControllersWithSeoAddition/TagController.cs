@@ -85,8 +85,12 @@ public class TagController(
     public async Task<IActionResult> GetAllGenres([FromBody] FilterPaginationDto paginationDto,
         CancellationToken cancellationToken)
     {
+        var errorEndPoint = ValidateRequest(new ThingsToValidateBase());
+        CkeckIfColumnsAreInModel(paginationDto, errorEndPoint);
+        if (errorEndPoint.IsError) return errorEndPoint.GetError();
+
         var filterPagination = Mapper.Map<FilterPagination>(paginationDto);
-        var paginatedGenres = await CrudService.GetAllAsync(filterPagination, cancellationToken);
+        var paginatedGenres = await _crudService.GetAllGenresAsync(filterPagination, cancellationToken);
 
         var models = Mapper.Map<List<GetTagDto>>(paginatedGenres.Models);
         return Ok(new ReturnPageDto<GetTagDto>
@@ -94,8 +98,7 @@ public class TagController(
             HowManyPages =
                 (int)Math.Ceiling((double)paginatedGenres.Total / filterPagination.PageSize),
             Models = models,
-
-                Total = paginatedGenres.Total,
+            Total = paginatedGenres.Total,
         });
     }
 
@@ -103,6 +106,10 @@ public class TagController(
     public async Task<IActionResult> GetAllTagsForCharacters(
         [FromBody] FilterPaginationDto paginationDto, CancellationToken cancellationToken)
     {
+        var errorEndPoint = ValidateRequest(new ThingsToValidateBase());
+        CkeckIfColumnsAreInModel(paginationDto, errorEndPoint);
+        if (errorEndPoint.IsError) return errorEndPoint.GetError();
+
         var filterPagination = Mapper.Map<FilterPagination>(paginationDto);
 
         var paginatedCharacterTags =
@@ -114,7 +121,7 @@ public class TagController(
             HowManyPages =
                 (int)Math.Ceiling((double)paginatedCharacterTags.Total / filterPagination.PageSize),
             Models = models,
-                Total = paginatedCharacterTags.Total,
+            Total = paginatedCharacterTags.Total,
         });
     }
 }

@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using WebApiForHikka.Application.SeoAdditions;
@@ -144,5 +146,73 @@ public class CharacterControllerTest : CrudControllerBaseWithSeoAddition<
     protected override UpdateCharacterDto GetUpdateDtoSample()
     {
         return GetCharacterModels.GetUpdateDtoSample();
+    }
+
+    [Fact]
+    public async Task CharacterController_Create_PassesDtoAnimesToAnimeService()
+    {
+        var serviceCollection = new ServiceCollection();
+        var services = GetAllServices(serviceCollection);
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+
+        var tagService = serviceProvider.GetRequiredService<ITagService>();
+        var animeService = serviceProvider.GetRequiredService<IAnimeService>();
+
+        var tag = GetTagModels.GetSample();
+        var anime = GetAnimeModels.GetSampleWithoutManyToMany();
+        await tagService.CreateAsync(tag, CancellationToken);
+        await animeService.CreateAsync(anime, CancellationToken);
+
+        var controller = await GetController(services, serviceProvider);
+        var createDto = GetCreateDtoSample();
+        createDto.Tags = [tag.Id];
+        createDto.Animes = [anime.Id];
+
+        var result = await controller.Create(createDto, CancellationToken) as OkObjectResult;
+        result.Should().NotBeNull();
+
+        var createdId = ((WebApiForHikka.Dtos.ResponseDto.CreateResponseDto)result!.Value!).Id;
+        var saved = await services.CrudService.GetAsync(createdId, CancellationToken);
+
+        saved.Should().NotBeNull();
+        saved!.Tags.Should().ContainSingle(t => t.Id == tag.Id);
+        saved.Animes.Should().ContainSingle(a => a.Id == anime.Id);
+    }
+
+    [Fact]
+    public async Task CharacterController_Put_UpdatesTagsAndAnimes()
+    {
+        var serviceCollection = new ServiceCollection();
+        var services = GetAllServices(serviceCollection);
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+
+        var tagService = serviceProvider.GetRequiredService<ITagService>();
+        var animeService = serviceProvider.GetRequiredService<IAnimeService>();
+
+        var tag = GetTagModels.GetSample();
+        var anime = GetAnimeModels.GetSampleWithoutManyToMany();
+        await tagService.CreateAsync(tag, CancellationToken);
+        await animeService.CreateAsync(anime, CancellationToken);
+
+        var controller = await GetController(services, serviceProvider);
+        var createDto = GetCreateDtoSample();
+        createDto.Tags = [];
+        createDto.Animes = [];
+        var createResult = (await controller.Create(createDto, CancellationToken) as OkObjectResult)!;
+        var createdId = ((WebApiForHikka.Dtos.ResponseDto.CreateResponseDto)createResult.Value!).Id;
+
+        var existing = (await services.CrudService.GetAsync(createdId, CancellationToken))!;
+        var updateDto = GetUpdateDtoSample();
+        updateDto.Id = createdId;
+        updateDto.SeoAddition.Id = existing.SeoAddition.Id;
+        updateDto.Tags = [tag.Id];
+        updateDto.Animes = [anime.Id];
+
+        var updateResult = await controller.Put(updateDto, CancellationToken);
+
+        updateResult.Should().BeOfType<NoContentResult>();
+        var updated = await services.CrudService.GetAsync(createdId, CancellationToken);
+        updated!.Tags.Should().ContainSingle(t => t.Id == tag.Id);
+        updated.Animes.Should().ContainSingle(a => a.Id == anime.Id);
     }
 }
