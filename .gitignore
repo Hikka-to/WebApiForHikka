@@ -438,10 +438,11 @@ fabric.properties
 # Android studio 3.1+ serialized cache file
 .idea/caches/build_file_checksums.ser
 
-# My ignorence
-*.json
-!global.json
-/WebApiForHikka/appsettings.json
+# Local/secret configuration overrides
+appsettings.Local.json
+appsettings.Development.json
+appsettings.Production.json
+.env
 
 /WebApiForHikka/images
 
