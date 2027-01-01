@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using WebApiForHikka.Application.WithoutSeoAddition.AnimeBackdrops;
@@ -143,5 +145,51 @@ public class AnimeBackdropControllerTest : CrudControllerBaseTest<
     protected override AnimeBackdrop GetModelSample()
     {
         return GetAnimeBackdropModels.GetSample();
+    }
+
+    [Fact]
+    public async Task AnimeBackdropController_Delete_NonExistentId_ReturnsNoContentWithoutThrowing()
+    {
+        var serviceCollection = new ServiceCollection();
+        var services = GetAllServices(serviceCollection);
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+        var controller = await GetController(services, serviceProvider);
+
+        var result = await controller.Delete(Guid.NewGuid(), CancellationToken);
+
+        result.Should().BeOfType<NoContentResult>();
+    }
+
+    [Fact]
+    public async Task AnimeBackdropController_Get_UsesDownloadFileEndpointName()
+    {
+        var serviceCollection = new ServiceCollection();
+        var services = GetAllServices(serviceCollection);
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+
+        var sample = GetModelSample();
+        var id = await services.CrudService.CreateAsync(sample, CancellationToken);
+
+        var linkFactoryMock = new Mock<ILinkFactory>();
+        linkFactoryMock
+            .Setup(m => m.GetLinkForDownloadImage(It.IsAny<HttpRequest>(), "downloadFile", "Get", It.IsAny<string>()))
+            .Returns("https://localhost/api/v1/AnimeBackdrop/downloadFile/test.jpg");
+
+        var controller = new AnimeBackdropController(
+            services.CrudService,
+            Mapper,
+            await GetHttpContextAccessForAdminUser(services.UserManager, services.RoleManager),
+            serviceProvider.GetRequiredService<IAnimeService>(),
+            Mock.Of<IFileHelper>(),
+            Mock.Of<IColorHelper>(),
+            linkFactoryMock.Object
+        );
+
+        var result = await controller.Get(id, CancellationToken) as OkObjectResult;
+
+        result.Should().NotBeNull();
+        linkFactoryMock.Verify(
+            m => m.GetLinkForDownloadImage(It.IsAny<HttpRequest>(), "downloadFile", "Get", It.IsAny<string>()),
+            Times.Once);
     }
 }

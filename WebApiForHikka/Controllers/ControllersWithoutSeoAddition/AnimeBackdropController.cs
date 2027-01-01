@@ -119,7 +119,7 @@ public class AnimeBackdropController(
     }
 
     [AllowAnonymous]
-    public override async Task<IActionResult> GetAll(FilterPaginationDto paginationDto,
+    public override async Task<IActionResult> GetAll([FromBody] FilterPaginationDto paginationDto,
         CancellationToken cancellationToken)
     {
         var errorEndPoint = ValidateRequest(
@@ -138,7 +138,7 @@ public class AnimeBackdropController(
 
         foreach (var item in models)
             item.ImageUrl =
-                linkFactory.GetLinkForDownloadImage(Request, "downloadImage", "GetAll",
+                linkFactory.GetLinkForDownloadImage(Request, "downloadFile", "GetAll",
                     item.ImageUrl);
 
 
@@ -165,9 +165,9 @@ public class AnimeBackdropController(
 
         var model = await CrudService.GetAsync(id, cancellationToken);
         if (model is null)
-            NoContent();
+            return NoContent();
 
-        await CrudService.DeleteAsync(model!.Id, cancellationToken);
+        await CrudService.DeleteAsync(model.Id, cancellationToken);
         return NoContent();
     }
 
@@ -187,7 +187,7 @@ public class AnimeBackdropController(
 
 
         model.ImageUrl =
-            linkFactory.GetLinkForDownloadImage(Request, "downloadImage", "Get", model.ImageUrl);
+            linkFactory.GetLinkForDownloadImage(Request, "downloadFile", "Get", model.ImageUrl);
 
 
         return Ok(model);

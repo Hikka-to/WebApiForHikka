@@ -56,7 +56,7 @@ public class CharacterController(
     }
 
     [AllowAnonymous]
-    public override async Task<IActionResult> GetAll(FilterPaginationDto paginationDto,
+    public override async Task<IActionResult> GetAll([FromBody] FilterPaginationDto paginationDto,
         CancellationToken cancellationToken)
     {
         var errorEndPoint = ValidateRequest(
@@ -112,7 +112,7 @@ public class CharacterController(
 
         model.Tags = (await tagService.GetAllModelsByIdsAsync(dto.Tags, cancellationToken))!;
 
-        model.Animes = (await animeService.GetAllModelsByIdsAsync(dto.Tags, cancellationToken))!;
+        model.Animes = (await animeService.GetAllModelsByIdsAsync(dto.Animes, cancellationToken))!;
 
         var createdId = await CrudService.CreateAsync(model, cancellationToken);
 
@@ -132,6 +132,9 @@ public class CharacterController(
             });
         if (errorEndPoint.IsError) return errorEndPoint.GetError();
 
+        if (existingEntity is null)
+            return NotFound();
+
         var model = Mapper.Map<Character>(dto);
 
         var seoAdditionModel = Mapper.Map<SeoAddition>(dto.SeoAddition);
@@ -140,8 +143,19 @@ public class CharacterController(
         model.SeoAddition =
             (await SeoAdditionService.GetAsync(seoAdditionModel.Id, cancellationToken))!;
 
-        fileHelper.OverrideFileImage(dto.Image, existingEntity!.ImagePath);
-        model.ImagePath = existingEntity.ImagePath;
+        if (string.IsNullOrEmpty(existingEntity.ImagePath))
+        {
+            model.ImagePath =
+                fileHelper.UploadFileImage(dto.Image, ControllerStringConstants.CharacterImagePath);
+        }
+        else
+        {
+            fileHelper.OverrideFileImage(dto.Image, existingEntity.ImagePath);
+            model.ImagePath = existingEntity.ImagePath;
+        }
+
+        model.Tags = (await tagService.GetAllModelsByIdsAsync(dto.Tags, cancellationToken))!;
+        model.Animes = (await animeService.GetAllModelsByIdsAsync(dto.Animes, cancellationToken))!;
 
         await CrudService.UpdateAsync(model, cancellationToken);
 

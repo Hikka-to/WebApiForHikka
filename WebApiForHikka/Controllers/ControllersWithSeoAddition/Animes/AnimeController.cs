@@ -204,7 +204,7 @@ public class AnimeController(
 
 
     [AllowAnonymous]
-    public override async Task<IActionResult> GetAll(FilterPaginationDto paginationDto,
+    public override async Task<IActionResult> GetAll([FromBody] FilterPaginationDto paginationDto,
         CancellationToken cancellationToken)
     {
         var errorEndPoint = ValidateRequest(
@@ -248,9 +248,10 @@ public class AnimeController(
         if (errorEndPoint.IsError) return errorEndPoint.GetError();
 
         var model = await CrudService.GetAsync(id, cancellationToken);
+        if (model is null)
+            return NoContent();
 
-
-        await CrudService.DeleteAsync(model!.Id, cancellationToken);
+        await CrudService.DeleteAsync(model.Id, cancellationToken);
         await SeoAdditionService.DeleteAsync(model.SeoAddition.Id, cancellationToken);
         return NoContent();
     }

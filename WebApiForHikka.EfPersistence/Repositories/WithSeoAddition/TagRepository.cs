@@ -20,10 +20,25 @@ public class TagRepository(HikkaDbContext dbContext)
         FilterPagination dto,
         CancellationToken cancellationToken)
     {
+        var query = DbContext.Set<Tag>().Where(e => e.IsCharacterTag == true).AsQueryable();
+        return await GetPaginatedTagsAsync(query, dto, cancellationToken);
+    }
+
+    public virtual async Task<PaginatedCollection<Tag>> GetAllGenresAsync(
+        FilterPagination dto,
+        CancellationToken cancellationToken)
+    {
+        var query = DbContext.Set<Tag>().Where(e => e.IsGenre == true).AsQueryable();
+        return await GetPaginatedTagsAsync(query, dto, cancellationToken);
+    }
+
+    private async Task<PaginatedCollection<Tag>> GetPaginatedTagsAsync(
+        IQueryable<Tag> query,
+        FilterPagination dto,
+        CancellationToken cancellationToken)
+    {
         var skip = (dto.PageNumber - 1) * dto.PageSize;
         var take = dto.PageSize;
-
-        var query = DbContext.Set<Tag>().Where(e => e.IsCharacterTag == true).AsQueryable();
 
         query = dto.Filters.Aggregate(query,
             (current, filter) => Filter(current, filter));

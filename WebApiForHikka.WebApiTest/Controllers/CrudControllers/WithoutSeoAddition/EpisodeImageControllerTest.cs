@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using WebApiForHikka.Application.WithoutSeoAddition.EpisodeImages;
@@ -144,5 +146,47 @@ public class EpisodeImageControllerTest : CrudControllerBaseTest<
     protected override EpisodeImage GetModelSample()
     {
         return GetEpisodeImageModels.GetSample();
+    }
+
+    [Fact]
+    public void EpisodeImageController_ResolvesFromDi_WithOnlyInterfaceRegistered()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(Mock.Of<IEpisodeImageService>());
+        services.AddSingleton(Mapper);
+        services.AddSingleton(Mock.Of<IHttpContextAccessor>());
+        services.AddSingleton(Mock.Of<IEpisodeService>());
+        services.AddSingleton(Mock.Of<IFileHelper>());
+        services.AddSingleton(Mock.Of<IColorHelper>());
+        services.AddSingleton(Mock.Of<ILinkFactory>());
+        var provider = services.BuildServiceProvider();
+
+        var controller = ActivatorUtilities.CreateInstance<EpisodeImageController>(provider);
+
+        controller.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void EpisodeImage_MappingProfile_MapsPathToImageUrl()
+    {
+        var model = GetEpisodeImageModels.GetSample();
+        model.Path = "/srv/images/ep1.png";
+
+        var dto = Mapper.Map<GetEpisodeImageDto>(model);
+
+        dto.ImageUrl.Should().Be("/srv/images/ep1.png");
+    }
+
+    [Fact]
+    public async Task EpisodeImageController_Delete_NonExistentId_ReturnsNoContentWithoutThrowing()
+    {
+        var serviceCollection = new ServiceCollection();
+        var services = GetAllServices(serviceCollection);
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+        var controller = await GetController(services, serviceProvider);
+
+        var result = await controller.Delete(Guid.NewGuid(), CancellationToken);
+
+        result.Should().BeOfType<NoContentResult>();
     }
 }

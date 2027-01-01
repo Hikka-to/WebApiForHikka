@@ -8,6 +8,8 @@ using WebApiForHikka.Domain.Models;
 using WebApiForHikka.Dtos.Dto.SharedDtos;
 using WebApiForHikka.Dtos.ResponseDto;
 using WebApiForHikka.Dtos.Shared;
+using WebApiForHikka.EfPersistence.Data;
+using WebApiForHikka.SharedFunction.Filtering;
 using WebApiForHikka.WebApi.Shared.ErrorEndPoints;
 
 namespace WebApiForHikka.WebApi.Shared;
@@ -136,40 +138,31 @@ public abstract class CrudController<TGetDto, TUpdateDto, TCreateDto, TIService,
 
     protected void CkeckIfColumnsAreInModel(FilterPaginationDto filterDtos, ErrorEndPoint error)
     {
-        var columsOfModels = typeof(TGetDto).GetProperties();
-
-        var listOfPropertiesNames = new List<string>();
-
-
-        foreach (var i in columsOfModels)
-        {
-            listOfPropertiesNames.Add(i.Name);
-        }
-
+        var dbContext = HttpContext?.RequestServices?.GetService<HikkaDbContext>();
+        var entityType = dbContext?.Model.FindEntityType(typeof(TModel));
+        if (entityType is null) return;
 
         foreach (var item in filterDtos.Sorts)
         {
-            if (!listOfPropertiesNames.Contains(item.Column))
+            if (!SortColumnSelector.IsColumnValidByReadablePath(entityType, item.Column))
             {
                 error.BadRequestObjectResult = new BadRequestObjectResult($"Column with this name {item.Column} doesn't exist");
                 return;
             }
-
         }
 
         foreach (var column in filterDtos.Filters)
         {
             foreach (var item in column)
             {
-                if (!listOfPropertiesNames.Contains(item.Column))
+                if (!FilterColumnSelector.TryGetColumnByReadablePath(entityType, item.Column, out var filterColumn) ||
+                    !FilterColumnSelector.GetFilterTypes(filterColumn.GetProperty().ClrType).Contains(item.FilterType))
                 {
                     error.BadRequestObjectResult = new BadRequestObjectResult($"Column with this name {item.Column} doesn't exist");
                     return;
                 }
-
             }
         }
-
     }
 
 

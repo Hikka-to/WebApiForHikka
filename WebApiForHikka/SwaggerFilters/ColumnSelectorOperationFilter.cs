@@ -14,7 +14,8 @@ public class ColumnSelectorOperationFilter(IServiceProvider services) : IOperati
 {
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
-        if (!context.ApiDescription.TryGetMethodInfo(out var methodInfo) ||
+        if (operation.RequestBody is null ||
+            !context.ApiDescription.TryGetMethodInfo(out var methodInfo) ||
             methodInfo.Name != "GetAll" ||
             methodInfo.DeclaringType == null ||
             (!methodInfo.DeclaringType.TryGetSubclassType(typeof(CrudController<,,,,>),

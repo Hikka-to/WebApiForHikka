@@ -18,7 +18,7 @@ using WebApiForHikka.WebApi.Shared;
 namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class EpisodeImageController(
-    EpisodeImageService crudService,
+    IEpisodeImageService crudService,
     IMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IEpisodeService episodeService,
@@ -27,7 +27,7 @@ public class EpisodeImageController(
     ILinkFactory linkfactory
 )
     : CrudController
-    <GetEpisodeImageDto, UpdateEpisodeImageDto, CreateEpisodeImageDto, EpisodeImageService,
+    <GetEpisodeImageDto, UpdateEpisodeImageDto, CreateEpisodeImageDto, IEpisodeImageService,
         EpisodeImage>(
         crudService, mapper, httpContextAccessor)
 {
@@ -116,7 +116,7 @@ public class EpisodeImageController(
     }
 
     [AllowAnonymous]
-    public override async Task<IActionResult> GetAll(FilterPaginationDto paginationDto,
+    public override async Task<IActionResult> GetAll([FromBody] FilterPaginationDto paginationDto,
         CancellationToken cancellationToken)
     {
         var errorEndPoint = ValidateRequest(
@@ -161,9 +161,9 @@ public class EpisodeImageController(
 
         var model = await CrudService.GetAsync(id, cancellationToken);
         if (model is null)
-            NoContent();
+            return NoContent();
 
-        await CrudService.DeleteAsync(model!.Id, cancellationToken);
+        await CrudService.DeleteAsync(model.Id, cancellationToken);
         fileHelper.DeleteFile(model.Path);
         return NoContent();
     }

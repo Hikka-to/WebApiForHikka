@@ -299,4 +299,80 @@ public class AnimeControllerTest : CrudControllerBaseWithSeoAddition<
 
         returnPageDto.Should().BeOfType<ReturnPageDto<GetLightAnimeDto>>();
     }
+
+    [Fact]
+    public async Task AnimeController_Delete_NonExistentId_ReturnsNoContentWithoutThrowing()
+    {
+        var serviceCollection = new ServiceCollection();
+        var services = GetAllServices(serviceCollection);
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+        var controller = await GetController(services, serviceProvider);
+
+        var result = await controller.Delete(Guid.NewGuid(), CancellationToken);
+
+        result.Should().BeOfType<NoContentResult>();
+    }
+
+    [Fact]
+    public async Task AnimeController_GetAll_AcceptsNestedEntityColumnAndRejectsDtoOnlyColumn()
+    {
+        var serviceCollection = new ServiceCollection();
+        var services = GetAllServices(serviceCollection);
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+        var controller = await GetController(services, serviceProvider);
+
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                RequestServices = serviceProvider
+            }
+        };
+
+        var nestedColumnRequest = new WebApiForHikka.Dtos.Dto.SharedDtos.FilterPaginationDto
+        {
+            Filters =
+            [
+                [
+                    new WebApiForHikka.Dtos.Dto.SharedDtos.FilterDto
+                    {
+                        Column = "SeoAddition.Slug",
+                        SearchTerm = "test-slug",
+                        FilterType = WebApiForHikka.Domain.FilterType.Strict
+                    }
+                ]
+            ],
+            Sorts =
+            [
+                new WebApiForHikka.Dtos.Dto.SharedDtos.SortDto
+                {
+                    Column = "SeoAddition.Slug",
+                    SortOrder = WebApiForHikka.Domain.SortOrder.Asc
+                }
+            ],
+            PageNumber = 1,
+            PageSize = 10
+        };
+
+        var validResult = await controller.GetAll(nestedColumnRequest, CancellationToken);
+        validResult.Should().BeOfType<OkObjectResult>();
+
+        var dtoOnlyColumnRequest = new WebApiForHikka.Dtos.Dto.SharedDtos.FilterPaginationDto
+        {
+            Filters = [],
+            Sorts =
+            [
+                new WebApiForHikka.Dtos.Dto.SharedDtos.SortDto
+                {
+                    Column = "PosterPathUrl",
+                    SortOrder = WebApiForHikka.Domain.SortOrder.Asc
+                }
+            ],
+            PageNumber = 1,
+            PageSize = 10
+        };
+
+        var invalidResult = await controller.GetAll(dtoOnlyColumnRequest, CancellationToken);
+        invalidResult.Should().BeOfType<BadRequestObjectResult>();
+    }
 }

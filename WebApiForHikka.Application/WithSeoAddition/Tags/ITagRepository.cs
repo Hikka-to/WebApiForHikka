@@ -8,4 +8,7 @@ public interface ITagRepository : ICrudRepository<Tag>
 {
     public Task<PaginatedCollection<Tag>> GetAllTagForCharactersAsync(FilterPagination dto,
         CancellationToken cancellationToken);
+
+    public Task<PaginatedCollection<Tag>> GetAllGenresAsync(FilterPagination dto,
+        CancellationToken cancellationToken);
 }

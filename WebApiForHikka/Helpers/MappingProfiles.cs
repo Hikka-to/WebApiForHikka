@@ -368,7 +368,9 @@ op => op.MapFrom(v => v.PosterPath)
 
         //EpisodeImage
 
-        CreateMap<EpisodeImage, GetEpisodeImageDto>();
+        CreateMap<EpisodeImage, GetEpisodeImageDto>().ForMember(
+            c => c.ImageUrl,
+            op => op.MapFrom(v => v.Path));
 
         CreateMap<CreateEpisodeImageDto, EpisodeImage>();
 
