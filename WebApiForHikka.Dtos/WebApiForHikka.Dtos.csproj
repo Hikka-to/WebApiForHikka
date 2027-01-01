@@ -8,12 +8,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Remove="TS\**" />
-        <EmbeddedResource Remove="TS\**" />
-        <None Remove="TS\**" />
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\WebApiForHikka.Application\WebApiForHikka.Application.csproj" />
         <ProjectReference Include="..\WebApiForHikka.Constants\WebApiForHikka.Constants.csproj" />
         <ProjectReference Include="..\WebApiForHikka.Domain\WebApiForHikka.Domain.csproj" />

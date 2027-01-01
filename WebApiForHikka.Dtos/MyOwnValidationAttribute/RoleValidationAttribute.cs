@@ -13,10 +13,8 @@ public class RoleValidationAttribute : ValidationAttribute
 
     public override bool IsValid(object? value)
     {
-        if (value == null) return false;
+        if (value is not string role) return false;
 
-        var role = (value as string)!.ToLower();
-
-        return UserStringConstants.UsersRolesList.Contains(role);
+        return UserStringConstants.UsersRolesList.Contains(role, StringComparer.OrdinalIgnoreCase);
     }
 }

@@ -1,45 +1,48 @@
- name: .NET
+name: .NET
 
- on:
-   push:
-     branches: [ "main" ]
-   pull_request:
-     branches: [ "main" ]
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
 
- jobs:
-   build:
+jobs:
+  build:
 
-     # Changeable region
-     strategy:
-       matrix:
-         configuration: [Debug, Release]
+    # Changeable region
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
 
-     env:
-       project: WebApiForHikka
-     # Endregion
-              
-     runs-on: windows-latest
-    
-     steps:
-     - name: Checkout
-       uses: actions/checkout@v4
-    
-     - name: Setup .NET
-       uses: actions/setup-dotnet@v4
-       with:
-         dotnet-version: 10.0.x
-      
-     - name: Restore dependencies
-       run: dotnet restore /p:Configuration=${{ matrix.configuration }}
-     
-     - name: Build
-       run: dotnet build --configuration ${{ matrix.configuration }} --no-restore
-     
-     - name: Test
-       run: dotnet test --no-build --verbosity normal --configuration ${{ matrix.configuration }}
+    env:
+      project: WebApiForHikka
+    # Endregion
 
-     - name: Upload build artifacts
-       uses: actions/upload-artifact@v4
-       with:
-         name: ${{ github.event.repository.name }} (${{ matrix.configuration }})
-         path: ${{ env.project }}\bin
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Restore dependencies
+      run: dotnet restore /p:Configuration=${{ matrix.configuration }}
+
+    - name: Build
+      run: dotnet build --configuration ${{ matrix.configuration }} --no-restore
+
+    - name: Test
+      run: dotnet test --no-build --verbosity normal --configuration ${{ matrix.configuration }} --logger "trx;LogFileName=test-results.trx"
+
+    - name: Publish
+      run: dotnet publish ${{ env.project }}/WebApiForHikka.WebApi.csproj --configuration ${{ matrix.configuration }} --no-build --output ./publish
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ github.event.repository.name }} (${{ matrix.configuration }})
+        path: ./publish
