@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
       - ASPNETCORE_HTTP_PORTS=8080
       - ASPNETCORE_HTTP_PORTS=8081
     ports:
@@ -30,7 +30,7 @@ services:
     image: grafana/grafana
     #command:
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=P@ssw0rd
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:?Set GF_SECURITY_ADMIN_PASSWORD in .env}
     restart: always
     ports:
       - "3000:3000"

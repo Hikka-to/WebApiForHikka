@@ -31,7 +31,7 @@ spec:
               containerPort: 18889
           env:
             - name: DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS
-              value: "true"
+              value: "false"
 ---
 apiVersion: v1
 kind: Service
