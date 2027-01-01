@@ -96,7 +96,10 @@ public abstract class CrudControllerBaseTest
 
         var returnPageDto = result?.Value as TReturnPageDto;
 
+        returnPageDto.Should().NotBeNull();
         returnPageDto.Should().BeOfType<TReturnPageDto>();
+        returnPageDto!.Total.Should().BeGreaterOrEqualTo(10);
+        returnPageDto.Models.Should().NotBeEmpty();
     }
 
 

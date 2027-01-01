@@ -81,8 +81,11 @@ public abstract class RelationCrudControllerTest<
 
 
         //Act
+        var createResult = await controller.Create(firstId, secondId, CancellationToken);
+        createResult.Should().BeOfType<OkObjectResult>();
 
-        await controller.Delete(firstId, secondId, CancellationToken);
+        var deleteResult = await controller.Delete(firstId, secondId, CancellationToken);
+        deleteResult.Should().BeOfType<NoContentResult>();
 
         var result = await controller.Check(firstId, secondId, CancellationToken) as NotFoundResult;
 

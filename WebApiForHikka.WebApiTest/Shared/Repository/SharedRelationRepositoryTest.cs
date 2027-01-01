@@ -74,6 +74,10 @@ public abstract class SharedRelationRepositoryTest<
         var sample = GetSample();
         var id = await repository.AddAsync(sample, CancellationToken);
         sample.Id = id;
+        var createdAtProperty = typeof(TRelationModel).GetProperty("CreatedAt");
+        var updatedAtProperty = typeof(TRelationModel).GetProperty("UpdatedAt");
+        var originalCreatedAt = createdAtProperty?.GetValue(sample) as DateTime?;
+        var originalUpdatedAt = updatedAtProperty?.GetValue(sample) as DateTime?;
         var updatedSample = GetSampleForUpdate();
         updatedSample.Id = id;
 
@@ -85,14 +89,23 @@ public abstract class SharedRelationRepositoryTest<
         updatedSample.FirstId = sample.FirstId;
         updatedSample.SecondId = sample.SecondId;
 
-        if (typeof(TRelationModel).GetProperty("UpdatedAt") is { } updateProperty)
-            updateProperty.SetValue(updatedSample, updateProperty.GetValue(result));
-
-        if (typeof(TRelationModel).GetProperty("CreatedAt") is { } createProperty)
-            createProperty.SetValue(updatedSample, createProperty.GetValue(result));
-
         // Assert
         result.Should().NotBeNull();
-        result.Should().BeEquivalentTo(updatedSample);
+        if (originalCreatedAt.HasValue)
+        {
+            var actualCreatedAt = createdAtProperty!.GetValue(result) as DateTime?;
+            actualCreatedAt.Should().NotBeNull();
+            actualCreatedAt!.Value.Should().BeCloseTo(originalCreatedAt.Value, TimeSpan.FromSeconds(1));
+        }
+
+        if (originalUpdatedAt.HasValue)
+        {
+            var actualUpdatedAt = updatedAtProperty!.GetValue(result) as DateTime?;
+            actualUpdatedAt.Should().NotBeNull();
+            actualUpdatedAt!.Value.Should().BeOnOrAfter(originalUpdatedAt.Value);
+        }
+
+        result.Should().BeEquivalentTo(updatedSample,
+            options => options.Excluding(info => info.Path == "CreatedAt" || info.Path == "UpdatedAt"));
     }
 }

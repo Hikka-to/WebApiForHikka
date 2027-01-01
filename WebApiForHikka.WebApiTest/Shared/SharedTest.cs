@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using WebApiForHikka.Domain.Models;
@@ -75,24 +76,10 @@ public class SharedTest
     protected RoleManager<IdentityRole<Guid>> GetRoleManager(HikkaDbContext databaseContext)
     {
         var roleStore = new RoleStore<IdentityRole<Guid>, HikkaDbContext, Guid>(databaseContext);
-
-        var options = new Mock<IOptions<IdentityOptions>>();
-        var idOptions = new IdentityOptions();
-
-
-        //Must be the same in userManager and RoleManage
-        //!!!!!!!!!!!!!!!!!!!!! DON'T CHAGE !!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        idOptions.User.RequireUniqueEmail = true;
-        idOptions.Password.RequireDigit = false;
-        idOptions.Password.RequireLowercase = false;
-        idOptions.Password.RequireUppercase = false;
-        idOptions.Password.RequireNonAlphanumeric = false;
-        idOptions.Password.RequiredLength = 2;
-
-        options.Setup(o => o.Value).Returns(idOptions);
-        var roleValidators = new List<IRoleValidator<IdentityRole<Guid>>>();
-        var validator = new RoleValidator<IdentityRole<Guid>>();
-        roleValidators.Add(validator);
+        var roleValidators = new List<IRoleValidator<IdentityRole<Guid>>>
+        {
+            new RoleValidator<IdentityRole<Guid>>()
+        };
 
         var roleManager = new RoleManager<IdentityRole<Guid>>
         (
@@ -100,7 +87,7 @@ public class SharedTest
             roleValidators,
             new UpperInvariantLookupNormalizer(),
             new IdentityErrorDescriber(),
-            null!
+            NullLogger<RoleManager<IdentityRole<Guid>>>.Instance
         );
 
         return roleManager;

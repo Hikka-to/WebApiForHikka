@@ -114,6 +114,10 @@ public abstract class SharedServiceTest<TModel, TService>
         var sample = GetSample();
         var id = await service.CreateAsync(sample, CancellationToken);
         sample.Id = id;
+        var createdAtProperty = typeof(TModel).GetProperty("CreatedAt");
+        var updatedAtProperty = typeof(TModel).GetProperty("UpdatedAt");
+        var originalCreatedAt = createdAtProperty?.GetValue(sample) as DateTime?;
+        var originalUpdatedAt = updatedAtProperty?.GetValue(sample) as DateTime?;
         var updatedSample = GetSampleForUpdate();
         updatedSample.Id = id;
 
@@ -122,14 +126,23 @@ public abstract class SharedServiceTest<TModel, TService>
 
         var result = await service.GetAsync(id, CancellationToken);
 
-        if (typeof(TModel).GetProperty("UpdatedAt") is { } updateProperty)
-            updateProperty.SetValue(updatedSample, updateProperty.GetValue(result));
-
-        if (typeof(TModel).GetProperty("CreatedAt") is { } createProperty)
-            createProperty.SetValue(updatedSample, createProperty.GetValue(result));
-
         // Assert
         result.Should().NotBeNull();
-        result.Should().BeEquivalentTo(updatedSample);
+        if (originalCreatedAt.HasValue)
+        {
+            var actualCreatedAt = createdAtProperty!.GetValue(result) as DateTime?;
+            actualCreatedAt.Should().NotBeNull();
+            actualCreatedAt!.Value.Should().BeCloseTo(originalCreatedAt.Value, TimeSpan.FromSeconds(1));
+        }
+
+        if (originalUpdatedAt.HasValue)
+        {
+            var actualUpdatedAt = updatedAtProperty!.GetValue(result) as DateTime?;
+            actualUpdatedAt.Should().NotBeNull();
+            actualUpdatedAt!.Value.Should().BeOnOrAfter(originalUpdatedAt.Value);
+        }
+
+        result.Should().BeEquivalentTo(updatedSample,
+            options => options.Excluding(info => info.Path == "CreatedAt" || info.Path == "UpdatedAt"));
     }
 }
