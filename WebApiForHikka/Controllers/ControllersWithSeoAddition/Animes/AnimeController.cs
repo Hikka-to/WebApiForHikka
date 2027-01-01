@@ -106,11 +106,12 @@ public class AnimeController(
     public override async Task<IActionResult> Put([FromForm] UpdateAnimeDto dto,
         CancellationToken cancellationToken)
     {
+        var existingEntity = await CrudService.GetAsync(dto.Id, cancellationToken);
         var errorEndPoint = ValidateRequestForUpdateWithSeoAddtionEndPoint(
             new ThingsToValidateWithSeoAdditionForUpdate
             {
                 UpdateDto = dto,
-                IdForSeoAddition = dto.SeoAddition.Id
+                IdForSeoAddition = existingEntity?.SeoAddition.Id ?? Guid.Empty
             });
         if (errorEndPoint.IsError) return errorEndPoint.GetError();
 

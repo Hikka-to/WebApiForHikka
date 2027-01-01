@@ -57,7 +57,7 @@ public class GetCommentModels
         return new GetCommentDto
         {
             Body = Lorem.GetFirstWord(),
-            User = GetUserModels.GetGetDtoSample(),
+            User = GetUserModels.GetPublicGetDtoSample(),
             ParentId = Guid.NewGuid(),
             CreatedAt = DateTime.Now,
             UpdatedAt = DateTime.Now

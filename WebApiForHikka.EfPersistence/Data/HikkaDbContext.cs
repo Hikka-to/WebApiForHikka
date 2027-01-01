@@ -181,7 +181,7 @@ public class HikkaDbContext(DbContextOptions<HikkaDbContext> options)
         modelBuilder.Entity<Character>()
                     .HasMany(e => e.Tags)
                     .WithMany(e => e.Characters)
-                    .UsingEntity<TagAnime>();
+                    .UsingEntity<TagCharacter>();
 
         modelBuilder.Entity<Character>()
                     .HasMany(e => e.Animes)

@@ -79,6 +79,8 @@ public class MappingProfiles : Profile
             c => c.BackdropUrl,
             op => op.MapFrom(v => v.BackdropPath));
 
+        CreateMap<User, GetPublicUserDto>();
+
         CreateMap<User, UpdateUserDto>();
 
         CreateMap<UpdateUserDto, User>();

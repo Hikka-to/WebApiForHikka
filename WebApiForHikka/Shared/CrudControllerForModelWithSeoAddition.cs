@@ -118,18 +118,19 @@ public abstract class CrudControllerForModelWithSeoAddition
     public override async Task<IActionResult> Put([FromBody] TUpdateDtoWithSeoAddition dto,
         CancellationToken cancellationToken)
     {
+        var existingEntity = await CrudService.GetAsync(dto.Id, cancellationToken);
         var errorEndPoint = ValidateRequestForUpdateWithSeoAddtionEndPoint(
             new ThingsToValidateWithSeoAdditionForUpdate
             {
                 UpdateDto = dto,
-                IdForSeoAddition = dto.SeoAddition.Id
+                IdForSeoAddition = existingEntity?.SeoAddition.Id ?? Guid.Empty
             }
         );
         if (errorEndPoint.IsError) return errorEndPoint.GetError();
 
         var model = Mapper.Map<TModelWithSeoAddition>(dto);
         var seoAdditionModel = model.SeoAddition;
-        seoAdditionModel.Id = (await CrudService.GetAsync(dto.Id, cancellationToken))!.SeoAddition.Id;
+        seoAdditionModel.Id = existingEntity!.SeoAddition.Id;
         await SeoAdditionService.UpdateAsync(seoAdditionModel, cancellationToken);
 
         var seoAddition = await SeoAdditionService.GetAsync(seoAdditionModel.Id, cancellationToken);

@@ -54,7 +54,7 @@ public class GetUserWatchHistoryModels
             Episode = GetEpisodeModels.GetGetDtoSample(),
             ProgressTime = 21,
             UpdatedAt = DateTime.Now,
-            User = GetUserModels.GetGetDtoSample()
+            User = GetUserModels.GetPublicGetDtoSample()
         };
     }
 

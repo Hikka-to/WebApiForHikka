@@ -11,7 +11,7 @@ public class GetUserAnimeListDto : ModelDto
 {
     public required GetUserAnimeListTypeDto UserAnimeListType { get; set; }
 
-    public required GetUserDto User { get; set; }
+    public required GetPublicUserDto User { get; set; }
 
     public required GetAnimeDto Anime { get; set; }
 

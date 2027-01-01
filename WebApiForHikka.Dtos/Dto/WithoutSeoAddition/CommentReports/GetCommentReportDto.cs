@@ -10,7 +10,7 @@ namespace WebApiForHikka.Dtos.Dto.WithoutSeoAddition.CommentReports;
 public class GetCommentReportDto : ModelDto
 {
     public required GetCommentDto Comment { get; set; }
-    public required GetUserDto User { get; set; }
+    public required GetPublicUserDto User { get; set; }
     public required GetCommentReportTypeDto CommentReportType { get; set; }
     public string? Body { get; set; }
 }

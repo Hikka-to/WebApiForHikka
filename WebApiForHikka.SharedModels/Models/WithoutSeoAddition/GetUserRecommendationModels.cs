@@ -47,7 +47,7 @@ public class GetUserRecommendationModels
         return new GetUserRecommendationDto
         {
             Anime = GetAnimeModels.GetGetDtoSample(),
-            User = GetUserModels.GetGetDtoSample(),
+            User = GetUserModels.GetPublicGetDtoSample(),
             Description = "Retrieved user recommendation",
             CreatedAt = DateTime.Now.AddDays(-5),
             UpdatedAt = DateTime.Now.AddDays(-3)

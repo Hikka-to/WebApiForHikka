@@ -8,7 +8,7 @@ namespace WebApiForHikka.Dtos.Dto.WithoutSeoAddition.UserRecommendations;
 [ExportTsInterface]
 public class GetUserRecommendationDto : ModelDto
 {
-    public virtual required GetUserDto User { get; set; }
+    public virtual required GetPublicUserDto User { get; set; }
 
     public virtual required GetAnimeDto Anime { get; set; }
 

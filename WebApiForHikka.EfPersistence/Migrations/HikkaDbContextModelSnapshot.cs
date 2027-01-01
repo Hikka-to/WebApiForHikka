@@ -19,7 +19,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.7")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Proxies:ChangeTracking", false)
                 .HasAnnotation("Proxies:CheckEquality", false)
                 .HasAnnotation("Proxies:LazyLoading", true)
@@ -443,9 +443,6 @@ namespace WebApiForHikka.EfPersistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("CharactersId")
-                        .HasColumnType("uuid");
-
                     b.Property<Guid>("FirstId")
                         .HasColumnType("uuid")
                         .HasColumnName("TagId");
@@ -455,8 +452,6 @@ namespace WebApiForHikka.EfPersistence.Migrations
                         .HasColumnName("AnimeId");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("CharactersId");
 
                     b.HasIndex("SecondId");
 
@@ -1113,7 +1108,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<List<string>>("Alises")
+                    b.PrimitiveCollection<List<string>>("Alises")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -1178,7 +1173,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.Property<Guid>("AnimeId")
                         .HasColumnType("uuid");
 
-                    b.Property<List<int>>("Colors")
+                    b.PrimitiveCollection<List<int>>("Colors")
                         .HasColumnType("integer[]");
 
                     b.Property<int>("Height")
@@ -1367,7 +1362,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<List<int>>("Colors")
+                    b.PrimitiveCollection<List<int>>("Colors")
                         .HasColumnType("integer[]");
 
                     b.Property<Guid>("EpisodeId")
@@ -1699,7 +1694,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid");
 
-                    b.Property<List<int>>("PosterColors")
+                    b.PrimitiveCollection<List<int>>("PosterColors")
                         .IsRequired()
                         .HasColumnType("integer[]");
 
@@ -2060,12 +2055,6 @@ namespace WebApiForHikka.EfPersistence.Migrations
 
             modelBuilder.Entity("WebApiForHikka.Domain.Models.Relation.TagAnime", b =>
                 {
-                    b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Character", null)
-                        .WithMany()
-                        .HasForeignKey("CharactersId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Tag", "First")
                         .WithMany()
                         .HasForeignKey("FirstId")
