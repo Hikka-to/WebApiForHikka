@@ -135,9 +135,80 @@ public sealed class FileHelperTest : IDisposable
         new FileInfo(savedPath).Length.Should().BeGreaterThan(0);
     }
 
-    private static IFormFile CreateTestPngFormFile()
+    [Fact]
+    public void OverrideFileImage_SmallerImage_TruncatesFileAtomicallyWithoutTrailingBytes()
     {
-        using var bitmap = new SKBitmap(2, 2);
+        var targetPath = Path.Combine(_testDirectory, "poster.webp");
+        var largeInitialPayload = new byte[64 * 1024];
+        Array.Fill(largeInitialPayload, (byte)0xAA);
+        File.WriteAllBytes(targetPath, largeInitialPayload);
+
+        var smallFormFile = CreateTestPngFormFile(4, 4);
+
+        _fileHelper.OverrideFileImage(smallFormFile, targetPath);
+
+        var overwrittenBytes = File.ReadAllBytes(targetPath);
+        overwrittenBytes.Length.Should().BeGreaterThan(0);
+        overwrittenBytes.Length.Should().BeLessThan(largeInitialPayload.Length);
+
+        using var decoded = SKBitmap.Decode(overwrittenBytes);
+        decoded.Should().NotBeNull();
+        decoded!.Width.Should().Be(4);
+        decoded.Height.Should().Be(4);
+    }
+
+    [Fact]
+    public void OverrideFileImage_InvalidNonImage_ThrowsArgumentExceptionAndPreservesExistingFile()
+    {
+        var targetPath = Path.Combine(_testDirectory, "keep.webp");
+        var originalBytes = "original-valid-content"u8.ToArray();
+        File.WriteAllBytes(targetPath, originalBytes);
+
+        var invalidBytes = "definitely-not-an-image"u8.ToArray();
+        var invalidFile = new FormFile(new MemoryStream(invalidBytes), 0, invalidBytes.Length, "image", "bad.png");
+
+        var act = () => _fileHelper.OverrideFileImage(invalidFile, targetPath);
+
+        act.Should().Throw<ArgumentException>();
+        File.ReadAllBytes(targetPath).Should().Equal(originalBytes);
+    }
+
+    [Fact]
+    public void UploadFileImage_InvalidNonImage_ThrowsArgumentException()
+    {
+        var invalidBytes = "not-an-image"u8.ToArray();
+        var invalidFile = new FormFile(new MemoryStream(invalidBytes), 0, invalidBytes.Length, "image", "bad.png");
+
+        var act = () => _fileHelper.UploadFileImage(invalidFile, _testRelativePath);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void GetHeightAndWidthOfImage_ValidPng_ReturnsDimensions()
+    {
+        var formFile = CreateTestPngFormFile(7, 3);
+
+        var (height, width) = _fileHelper.GetHeightAndWidthOfImage(formFile);
+
+        width.Should().Be(7);
+        height.Should().Be(3);
+    }
+
+    [Fact]
+    public void GetHeightAndWidthOfImage_InvalidNonImage_ThrowsArgumentException()
+    {
+        var invalidBytes = "not-an-image"u8.ToArray();
+        var invalidFile = new FormFile(new MemoryStream(invalidBytes), 0, invalidBytes.Length, "image", "bad.png");
+
+        var act = () => _fileHelper.GetHeightAndWidthOfImage(invalidFile);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    private static IFormFile CreateTestPngFormFile(int width = 2, int height = 2)
+    {
+        using var bitmap = new SKBitmap(width, height);
         bitmap.Erase(SKColors.CornflowerBlue);
         using var image = SKImage.FromBitmap(bitmap);
         using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);

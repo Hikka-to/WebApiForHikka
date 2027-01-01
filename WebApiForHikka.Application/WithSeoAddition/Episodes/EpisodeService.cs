@@ -9,9 +9,10 @@ public class EpisodeService(IEpisodeRepository repository, IEpisodeImageService 
 {
     public override async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        var images = episodeImageService.GetEpisodeImagesForEpisode(id);
+        var images = await episodeImageService.GetEpisodeImagesForEpisodeAsync(id, cancellationToken);
 
-        foreach (var item in images) await episodeImageService.DeleteAsync(item.Id, cancellationToken);
+        foreach (var item in images)
+            await episodeImageService.DeleteAsync(item.Id, cancellationToken);
 
         await Repository.DeleteAsync(id, cancellationToken);
     }

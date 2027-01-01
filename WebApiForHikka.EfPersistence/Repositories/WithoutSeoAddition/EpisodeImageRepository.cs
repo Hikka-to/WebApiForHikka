@@ -13,6 +13,11 @@ public class EpisodeImageRepository(HikkaDbContext dbContext)
         return DbContext.Set<EpisodeImage>().Where(i => i.Episode.Id == id);
     }
 
+    public Task<List<EpisodeImage>> GetEpisodeImagesForEpisodeAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return DbContext.Set<EpisodeImage>().Where(i => i.Episode.Id == id).ToListAsync(cancellationToken);
+    }
+
     public async Task<string?> GetImagePath(Guid id)
     {
         return (await DbContext.Set<EpisodeImage>().FirstOrDefaultAsync(i => i.Id == id))?.Path;

@@ -8,4 +8,6 @@ public interface IEpisodeImageService : ICrudService<EpisodeImage>
     public Task<string?> GetImagePath(Guid id);
 
     public IQueryable<EpisodeImage> GetEpisodeImagesForEpisode(Guid id);
+
+    public Task<List<EpisodeImage>> GetEpisodeImagesForEpisodeAsync(Guid id, CancellationToken cancellationToken = default);
 }

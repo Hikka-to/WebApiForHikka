@@ -10,10 +10,11 @@ public class CharacterService(ICharacterRepository repository, IFileHelper fileH
     public override async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var model = await GetAsync(id, cancellationToken);
-        if (model != null)
-        {
-            fileHelper.DeleteFile(model.ImagePath);
-        }
+        var imagePath = model?.ImagePath;
+
         await Repository.DeleteAsync(id, cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(imagePath))
+            fileHelper.DeleteFile(imagePath);
     }
 }
