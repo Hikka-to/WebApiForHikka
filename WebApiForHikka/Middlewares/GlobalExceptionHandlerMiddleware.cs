@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
 
 namespace WebApiForHikka.WebApi.Middlewares;
 
@@ -19,10 +20,14 @@ public class GlobalExceptionHandlerMiddleware : IMiddleware
         }
         catch (Exception ex)
         {
-            var traceId = Guid.NewGuid();
+            var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
             _logger.LogError(
-                "Error occure while processing the request, TraceId: {traceId}, Message: {message}, StackTrace: {stackTrace}",
-                traceId, ex.Message, ex.StackTrace);
+                ex,
+                "An unhandled exception occurred while processing the request. TraceId: {TraceId}",
+                traceId);
+
+            if (context.Response.HasStarted)
+                throw;
 
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
 
@@ -31,9 +36,15 @@ public class GlobalExceptionHandlerMiddleware : IMiddleware
                 Title = "Internal Server Error",
                 Status = StatusCodes.Status500InternalServerError,
                 Instance = context.Request.Path,
-                Detail = $"Internal server error occured, traceId : {traceId}"
+                Detail = $"Internal server error occurred, traceId: {traceId}"
             };
-            await context.Response.WriteAsJsonAsync(problemDetails);
+            problemDetails.Extensions["traceId"] = traceId;
+
+            await context.Response.WriteAsJsonAsync(
+                problemDetails,
+                options: null,
+                contentType: "application/problem+json",
+                cancellationToken: context.RequestAborted);
         }
     }
 }

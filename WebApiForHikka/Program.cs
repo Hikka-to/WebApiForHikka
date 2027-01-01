@@ -69,26 +69,26 @@ builder.Services.AddCorsPolicies(builder.Configuration);
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseExceptionHandlerMiddleware();
+app.UseLoggingMiddleware();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
-    app.UseCors(CorsExtensions.AllowAllOrigins);
-}
-else
-{
-    app.UseCors(CorsExtensions.AllowSpecificOrigins);
 }
 
 app.UseHttpsRedirection();
 
+app.UseCors(app.Environment.IsDevelopment()
+    ? CorsExtensions.AllowAllOrigins
+    : CorsExtensions.AllowSpecificOrigins);
+
 app.UseAuthentication(); // Use authentication middleware
 app.UseAuthorization(); // Use authorization middleware
 
-app.UseExceptionHandlerMiddleware();
-
-app.UseLoggingMiddleware();
 app.MapControllers();
+app.MapDefaultEndpoints();
 
 app.InitMigration();
 
