@@ -24,7 +24,7 @@ public class JwtTokenFactory(
             new Claim(JwtRegisteredClaimNames.Iss, configuration[AppSettingsStringConstants.JwtIssuer]!)
         ];
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(configuration[AppSettingsStringConstants.JwtKey]!);
+        var key = Encoding.UTF8.GetBytes(configuration[AppSettingsStringConstants.JwtKey]!);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),

@@ -15,55 +15,121 @@ public class UserRepository(
     public async Task<User?> AuthenticateUserAsync(string email, string password, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(email);
-        if (user != null && await userManager.CheckPasswordAsync(user, password)) return user;
-        return null;
+        if (user is null)
+            return null;
+
+        if (await userManager.IsLockedOutAsync(user))
+            return null;
+
+        if (await userManager.IsInRoleAsync(user, UserStringConstants.BannedRole))
+            return null;
+
+        if (!await userManager.CheckPasswordAsync(user, password))
+        {
+            await userManager.AccessFailedAsync(user);
+            return null;
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
+        return user;
     }
 
     public async Task<User?> AuthenticateUserWithAdminRoleAsync(string email, string password,
         CancellationToken cancellationToken)
     {
-        var user = await userManager.FindByEmailAsync(email);
-        if (user != null && await userManager.CheckPasswordAsync(user, password) &&
-            await userManager.IsInRoleAsync(user, UserStringConstants.AdminRole)) return user;
-        return null;
+        var user = await AuthenticateUserAsync(email, password, cancellationToken);
+        if (user is null)
+            return null;
+
+        if (!await userManager.IsInRoleAsync(user, UserStringConstants.AdminRole))
+            return null;
+
+        return user;
     }
 
-    public override async Task<Guid> AddAsync(User model, CancellationToken cancellationToken)
+    public async Task<Guid> RegisterAsync(User model, string password, CancellationToken cancellationToken)
     {
-        model.UpdatedAt = DateTime.UtcNow;
-        model.CreatedAt = DateTime.UtcNow;
-        model.LastSeenAt = DateTime.UtcNow;
-        var result = await userManager.CreateAsync(model, model.PasswordHash!);
+        ArgumentException.ThrowIfNullOrWhiteSpace(password);
+
+        var now = DateTime.UtcNow;
+        model.UpdatedAt = now;
+        model.CreatedAt = now;
+        model.LastSeenAt = now;
+        model.PasswordHash = null;
+
+        var result = await userManager.CreateAsync(model, password);
         if (!result.Succeeded)
-            // !!!!!!!! Improve error handling
             throw new AggregateException(result.Errors.Select(e => new Exception(e.Description)));
 
         return model.Id;
     }
 
+    public override async Task<Guid> AddAsync(User model, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        model.UpdatedAt = now;
+        model.CreatedAt = now;
+        model.LastSeenAt = now;
+
+        var result = await userManager.CreateAsync(model);
+        if (!result.Succeeded)
+            throw new AggregateException(result.Errors.Select(e => new Exception(e.Description)));
+
+        return model.Id;
+    }
+
+    public override async Task UpdateAsync(User model, CancellationToken cancellationToken)
+    {
+        var entity = await DbContext.Set<User>()
+            .FirstOrDefaultAsync(e => e.Id == model.Id, cancellationToken);
+        if (entity is null)
+            return;
+
+        entity.Email = model.Email;
+        entity.Name = model.Name;
+        entity.AvatarPath = model.AvatarPath;
+        entity.BackdropPath = model.BackdropPath;
+        entity.TelegramId = model.TelegramId;
+        entity.Description = model.Description;
+        entity.TelegramUrl = model.TelegramUrl;
+        entity.StatusIcon = model.StatusIcon;
+        entity.StatusText = model.StatusText;
+        entity.AllowAdult = model.AllowAdult;
+        entity.LastSeenAt = model.LastSeenAt;
+        entity.UpdatedAt = DateTime.UtcNow;
+
+        var result = await userManager.UpdateAsync(entity);
+        if (!result.Succeeded)
+            throw new AggregateException(result.Errors.Select(e => new Exception(e.Description)));
+    }
+
     public async Task<bool> CheckIfUserWithTheEmailIsAlreadyExistAsync(string email,
         CancellationToken cancellationToken)
     {
-        var user = await DbContext.Set<User>().FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
-        if (user == null) return false;
-        return true;
+        var normalizedEmail = userManager.NormalizeEmail(email);
+        return await DbContext.Set<User>()
+            .AnyAsync(u => u.NormalizedEmail == normalizedEmail, cancellationToken);
     }
 
     public bool CheckIfUserWithTheEmailIsAlreadyExist(string email)
     {
-        var user = DbContext.Set<User>().FirstOrDefault(u => u.Email == email);
-        if (user == null) return false;
-        return true;
+        var normalizedEmail = userManager.NormalizeEmail(email);
+        return DbContext.Set<User>()
+            .Any(u => u.NormalizedEmail == normalizedEmail);
     }
 
     public async Task<bool> CheckIfUserWithTheUserNameIsAlreadyExistAsync(string username,
         CancellationToken cancellationToken)
     {
-        return await DbContext.Set<User>().AnyAsync(u => u.UserName == username, cancellationToken);
+        var normalizedUserName = userManager.NormalizeName(username);
+        return await DbContext.Set<User>()
+            .AnyAsync(u => u.NormalizedUserName == normalizedUserName, cancellationToken);
     }
 
     public bool CheckIfUserWithTheUserNameIsAlreadyExist(string username)
     {
-        return DbContext.Set<User>().Any(u => u.UserName == username);
+        var normalizedUserName = userManager.NormalizeName(username);
+        return DbContext.Set<User>()
+            .Any(u => u.NormalizedUserName == normalizedUserName);
     }
 }

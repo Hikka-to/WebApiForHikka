@@ -9,13 +9,13 @@ using WebApiForHikka.Constants.Controllers;
 using WebApiForHikka.Constants.Models.Users;
 using WebApiForHikka.Domain;
 using WebApiForHikka.Domain.Models;
+using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Dtos.Dto.SharedDtos;
 using WebApiForHikka.Dtos.Dto.Users;
 using WebApiForHikka.Dtos.ResponseDto;
 using WebApiForHikka.SharedFunction.Helpers.FileHelper;
 using WebApiForHikka.SharedFunction.Helpers.LinkFactory;
 using WebApiForHikka.SharedFunction.JwtTokenFactories;
-using WebApiForHikka.SharedModels.Models.WithoutSeoAddition;
 using WebApiForHikka.WebApi.Shared;
 
 namespace WebApiForHikka.WebApi.Controllers;
@@ -50,15 +50,35 @@ public class UserController(
     {
         if (!ModelState.IsValid) return UnprocessableEntity(GetAllErrorsDuringValidation());
 
-        var role = await roleManager.FindByNameAsync(model.Role);
+        var role = await roleManager.FindByNameAsync(UserStringConstants.UserRole);
+        if (role is null)
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                UserStringConstants.RoleDoesntExist);
 
-        var user = GetUserModels.GetSample();
-        user.UserName = model.UserName;
-        user.Email = model.Email;
-        user.PasswordHash = model.Password;
-        user.Roles = [role!];
+        var now = DateTime.UtcNow;
+        var user = new User
+        {
+            UserName = model.UserName,
+            Name = model.UserName,
+            Email = model.Email,
+            StatusIcon = string.Empty,
+            AllowAdult = false,
+            LastSeenAt = now,
+            UpdatedAt = now,
+            CreatedAt = now,
+            Roles = [role],
+            UserSetting = new UserSetting
+            {
+                IsAutoNext = false,
+                IsAutoPlay = false,
+                IsAutoSkipIntro = false,
+                IsDub = false,
+                IsRomaji = false,
+                IsPrivateAnimeList = false
+            }
+        };
 
-        var id = await _userService.RegisterUserAsync(user, cancellationToken);
+        var id = await _userService.RegisterUserAsync(user, model.Password, cancellationToken);
 
         if (id == null) return NotFound(UserStringConstants.MessageUserIsntRegistrated);
 
@@ -163,28 +183,45 @@ public class UserController(
         var getUser = await _userService.GetAsync(user.Id, cancellationToken);
         if (getUser == null) return NotFound($"user with {user.Id} doesn't exist");
 
-        if (getUser.BackdropPath != null && dto.BackdropImage != null)
+        if (dto.BackdropImage != null)
         {
-            fileHelper.OverrideFileImage(dto.BackdropImage, getUser.BackdropPath);
+            if (getUser.BackdropPath != null)
+            {
+                fileHelper.OverrideFileImage(dto.BackdropImage, getUser.BackdropPath);
+                user.BackdropPath = getUser.BackdropPath;
+            }
+            else
+            {
+                user.BackdropPath =
+                    fileHelper.UploadFileImage(dto.BackdropImage,
+                        ControllerStringConstants.UserBackdropPath);
+            }
+        }
+        else
+        {
             user.BackdropPath = getUser.BackdropPath;
         }
-        else if (dto.BackdropImage != null)
-        {
-            user.BackdropPath =
-                fileHelper.UploadFileImage(dto.BackdropImage,
-                    ControllerStringConstants.AnimeBackdropPath);
-        }
 
-        if (getUser.AvatarPath != null && dto.AvatarImage != null)
+        if (dto.AvatarImage != null)
         {
-            fileHelper.OverrideFileImage(dto.AvatarImage, getUser.AvatarPath);
+            if (getUser.AvatarPath != null)
+            {
+                fileHelper.OverrideFileImage(dto.AvatarImage, getUser.AvatarPath);
+                user.AvatarPath = getUser.AvatarPath;
+            }
+            else
+            {
+                user.AvatarPath = fileHelper.UploadFileImage(dto.AvatarImage,
+                    ControllerStringConstants.AvatarBackdropPath);
+            }
+        }
+        else
+        {
             user.AvatarPath = getUser.AvatarPath;
         }
-        else if (dto.AvatarImage != null)
-        {
-            user.AvatarPath = fileHelper.UploadFileImage(dto.AvatarImage,
-                ControllerStringConstants.AnimeBackdropPath);
-        }
+
+        user.TelegramId = getUser.TelegramId;
+        user.TelegramUrl = getUser.TelegramUrl;
 
         user.UserSetting.Id = getUser.UserSetting.Id;
         await userSettingService.UpdateAsync(user.UserSetting, cancellationToken);

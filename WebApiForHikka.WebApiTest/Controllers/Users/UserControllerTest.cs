@@ -1,10 +1,19 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using System.IdentityModel.Tokens.Jwt;
+using System.Text;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Moq;
 using WebApiForHikka.Application.Users;
 using WebApiForHikka.Application.WithoutSeoAddition.UserSettings;
+using WebApiForHikka.Constants.AppSettings;
+using WebApiForHikka.Constants.Controllers;
 using WebApiForHikka.Constants.Models.Users;
 using WebApiForHikka.Domain.Models;
 using WebApiForHikka.Dtos.Dto.Users;
@@ -17,6 +26,7 @@ using WebApiForHikka.SharedFunction.Helpers.LinkFactory;
 using WebApiForHikka.SharedModels.Models.WithoutSeoAddition;
 using WebApiForHikka.Test.Controllers.Shared;
 using WebApiForHikka.WebApi.Controllers;
+using WebApiForHikka.WebApi.Extensions;
 
 namespace WebApiForHikka.Test.Controllers.Users;
 
@@ -255,5 +265,223 @@ public class UserControllerTest : BaseControllerTest
         var getDeletedResult =
             await controller.Get(createdUserId, CancellationToken.None) as NotFoundResult;
         Assert.IsType<NotFoundResult>(getDeletedResult);
+    }
+
+    [Fact]
+    public async Task Register_ValidModel_AssignsOnlyUserRoleAndCleanDefaults()
+    {
+        // Arrange
+        var serviceCollection = new ServiceCollection();
+        var dbContext = GetDatabaseContext();
+        GetAllServicesInServiceCollection(dbContext, serviceCollection);
+        var services = serviceCollection.BuildServiceProvider();
+        var userManager = GetUserManager(dbContext);
+        var roleManager = GetRoleManager(dbContext);
+
+        var controller = new UserController(
+            GetUserService(dbContext, userManager),
+            GetJwtTokenFactory(userManager),
+            Configuration,
+            roleManager,
+            Mapper,
+            GetHttpContextAccessForAnonymUser(),
+            services.GetRequiredService<IUserSettingService>(),
+            GetFileHelperMock().Object,
+            GetLinkFactoryMock().Object);
+
+        var dto = GetUserModels.GetUserRegistrationDtoForUserSample();
+
+        // Act
+        var result = await controller.Create(dto, CancellationToken);
+
+        // Assert
+        var okResult = Assert.IsType<OkObjectResult>(result);
+        var response = Assert.IsType<RegistratedResponseUserDto>(okResult.Value);
+        var createdUser = await userManager.FindByIdAsync(response.Id.ToString());
+        Assert.NotNull(createdUser);
+        Assert.True(await userManager.IsInRoleAsync(createdUser!, UserStringConstants.UserRole));
+        Assert.False(await userManager.IsInRoleAsync(createdUser!, UserStringConstants.AdminRole));
+        Assert.Null(createdUser!.AvatarPath);
+        Assert.Null(createdUser.BackdropPath);
+        Assert.Null(createdUser.Description);
+        Assert.Null(createdUser.TelegramId);
+        Assert.NotEqual(dto.Password, createdUser.PasswordHash);
+    }
+
+    [Fact]
+    public async Task Register_WhenDefaultUserRoleMissing_ReturnsInternalServerError()
+    {
+        // Arrange
+        var serviceCollection = new ServiceCollection();
+        var dbContext = GetDatabaseContext();
+        GetAllServicesInServiceCollection(dbContext, serviceCollection);
+        var services = serviceCollection.BuildServiceProvider();
+        var userManager = GetUserManager(dbContext);
+        var roleManager = GetRoleManager(dbContext);
+
+        var defaultRole = await roleManager.FindByNameAsync(UserStringConstants.UserRole);
+        await roleManager.DeleteAsync(defaultRole!);
+
+        var controller = new UserController(
+            GetUserService(dbContext, userManager),
+            GetJwtTokenFactory(userManager),
+            Configuration,
+            roleManager,
+            Mapper,
+            GetHttpContextAccessForAnonymUser(),
+            services.GetRequiredService<IUserSettingService>(),
+            GetFileHelperMock().Object,
+            GetLinkFactoryMock().Object);
+
+        // Act
+        var result = await controller.Create(GetUserModels.GetUserRegistrationDtoForUserSample(), CancellationToken);
+
+        // Assert
+        var statusResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status500InternalServerError, statusResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task Put_ValidModel_UsesCorrectUploadPathsPreservesPasswordAndMapsImageUrls()
+    {
+        // Arrange
+        var serviceCollection = new ServiceCollection();
+        var dbContext = GetDatabaseContext();
+        GetAllServicesInServiceCollection(dbContext, serviceCollection);
+        var services = serviceCollection.BuildServiceProvider();
+        var userManager = GetUserManager(dbContext);
+        var roleManager = GetRoleManager(dbContext);
+        var fileHelperMock = new Mock<IFileHelper>();
+        fileHelperMock.Setup(e => e.UploadFileImage(It.IsAny<IFormFile>(), ControllerStringConstants.UserBackdropPath))
+            .Returns("user-backdrop.webp");
+        fileHelperMock.Setup(e => e.UploadFileImage(It.IsAny<IFormFile>(), ControllerStringConstants.AvatarBackdropPath))
+            .Returns("user-avatar.webp");
+        var linkFactoryMock = new Mock<ILinkFactory>();
+        linkFactoryMock.Setup(e => e.GetLinkForDownloadImage(
+                It.IsAny<HttpRequest>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>()))
+            .Returns((HttpRequest _, string endpoint, string _, string path) => $"{endpoint}/{path}");
+
+        var controller = new UserController(
+            GetUserService(dbContext, userManager),
+            GetJwtTokenFactory(userManager),
+            Configuration,
+            roleManager,
+            Mapper,
+            await GetHttpContextAccessForAdminUser(userManager, roleManager),
+            services.GetRequiredService<IUserSettingService>(),
+            fileHelperMock.Object,
+            linkFactoryMock.Object);
+
+        var registerDto = GetUserModels.GetUserRegistrationDtoForUserSample();
+        var createResult = Assert.IsType<OkObjectResult>(await controller.Create(registerDto, CancellationToken));
+        var createdId = Assert.IsType<RegistratedResponseUserDto>(createResult.Value).Id;
+
+        var updateDto = GetUserModels.GetUpdateDtoSample();
+        updateDto.Id = createdId;
+
+        // Act
+        var putResult = await controller.Put(updateDto, CancellationToken);
+
+        // Assert
+        Assert.IsType<NoContentResult>(putResult);
+        fileHelperMock.Verify(
+            e => e.UploadFileImage(updateDto.BackdropImage!, ControllerStringConstants.UserBackdropPath),
+            Times.Once);
+        fileHelperMock.Verify(
+            e => e.UploadFileImage(updateDto.AvatarImage!, ControllerStringConstants.AvatarBackdropPath),
+            Times.Once);
+
+        var getResult = Assert.IsType<OkObjectResult>(await controller.Get(createdId, CancellationToken));
+        var returnedUser = Assert.IsType<GetUserDto>(getResult.Value);
+        Assert.Equal("downloadAvatar/user-avatar.webp", returnedUser.AvatarUrl);
+        Assert.Equal("downloadBackdrop/user-backdrop.webp", returnedUser.BackdropUrl);
+
+        // Updating without new images must preserve existing paths
+        updateDto.AvatarImage = null;
+        updateDto.BackdropImage = null;
+        Assert.IsType<NoContentResult>(await controller.Put(updateDto, CancellationToken));
+
+        var getAfterSecondPut = Assert.IsType<OkObjectResult>(await controller.Get(createdId, CancellationToken));
+        var secondReturnedUser = Assert.IsType<GetUserDto>(getAfterSecondPut.Value);
+        Assert.Equal("downloadAvatar/user-avatar.webp", secondReturnedUser.AvatarUrl);
+        Assert.Equal("downloadBackdrop/user-backdrop.webp", secondReturnedUser.BackdropUrl);
+
+        // User must still be able to log in with original password and updated email
+        var loginResult = await controller.Login(
+            new UserLoginDto { Email = updateDto.Email, Password = registerDto.Password },
+            CancellationToken);
+        Assert.IsType<OkObjectResult>(loginResult);
+    }
+
+    [Fact]
+    public async Task JwtTokenFactory_NonAsciiUtf8Key_ProducesTokenValidatedWithUtf8Key()
+    {
+        // Arrange
+        const string nonAsciiJwtKey = "КлючДляТестуванняJWTТокенів1234567890!";
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [AppSettingsStringConstants.JwtKey] = nonAsciiJwtKey,
+                [AppSettingsStringConstants.JwtIssuer] = "hikka-issuer",
+                [AppSettingsStringConstants.JwtAudience] = "hikka-audience"
+            })
+            .Build();
+
+        var dbContext = GetDatabaseContext();
+        var userManager = GetUserManager(dbContext);
+        var user = GetUserModels.GetSample();
+        await userManager.CreateAsync(user, "Test1234!");
+
+        var factory = GetJwtTokenFactory(userManager);
+
+        // Act
+        var token = await factory.GetJwtTokenAsync(user, config);
+
+        // Assert
+        Assert.False(string.IsNullOrWhiteSpace(token));
+        var handler = new JwtSecurityTokenHandler();
+        var principal = handler.ValidateToken(token, new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = "hikka-issuer",
+            ValidAudience = "hikka-audience",
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(nonAsciiJwtKey))
+        }, out _);
+
+        Assert.NotNull(principal);
+    }
+
+    [Fact]
+    public void AddJwtAuthentication_SetsAllDefaultSchemesToJwtBearer()
+    {
+        // Arrange
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [AppSettingsStringConstants.JwtKey] = "7DbP1lM5m0IiZWOWlaCSFApiHKfR0Zhb",
+                [AppSettingsStringConstants.JwtIssuer] = "hikka-issuer",
+                [AppSettingsStringConstants.JwtAudience] = "hikka-audience"
+            })
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddIdentity();
+        services.AddJwtAuthentication(config);
+
+        // Act
+        using var provider = services.BuildServiceProvider();
+        var authOptions = provider.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
+
+        // Assert
+        Assert.Equal(JwtBearerDefaults.AuthenticationScheme, authOptions.DefaultScheme);
+        Assert.Equal(JwtBearerDefaults.AuthenticationScheme, authOptions.DefaultAuthenticateScheme);
+        Assert.Equal(JwtBearerDefaults.AuthenticationScheme, authOptions.DefaultChallengeScheme);
+        Assert.Equal(JwtBearerDefaults.AuthenticationScheme, authOptions.DefaultForbidScheme);
     }
 }

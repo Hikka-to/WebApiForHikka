@@ -78,8 +78,7 @@ public class GetUserModels
         {
             Email = "alice.johnson@example.com",
             UserName = "alice_j",
-            Password = "securePassword123!",
-            Role = "User"
+            Password = "securePassword123!"
         };
     }
 
@@ -128,7 +127,6 @@ public class GetUserModels
         {
             Email = "user@gmail.com",
             Password = "test123",
-            Role = UserStringConstants.AdminRole,
             UserName = Lorem.GetFirstWord()
         };
     }
@@ -139,7 +137,6 @@ public class GetUserModels
         {
             Email = "user@gmail.com",
             Password = "test123",
-            Role = UserStringConstants.UserRole,
             UserName = Lorem.GetFirstWord()
         };
     }

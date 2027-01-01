@@ -11,6 +11,8 @@ namespace WebApiForHikka.Test.Service.Users;
 
 public class UserServiceTest : SharedTest
 {
+    private const string PlaintextPassword = "SecurePassword123!";
+
     [Fact]
     public async Task UserService_AuthenticateUserAsync_ReturnsUser()
     {
@@ -24,12 +26,10 @@ public class UserServiceTest : SharedTest
         var userService = new UserService(userRepository, fileHelperMock.Object);
 
         var testUser = GetUserModels.GetSample();
-        var password = testUser.PasswordHash;
-
-        await userRepository.AddAsync(testUser, new CancellationToken());
+        await userService.RegisterUserAsync(testUser, PlaintextPassword, CancellationToken);
 
         // Act
-        var result = await userService.AuthenticateUserAsync(testUser.Email, password!, new CancellationToken());
+        var result = await userService.AuthenticateUserAsync(testUser.Email, PlaintextPassword, CancellationToken);
 
         // Assert
         result.Should().NotBeNull();
@@ -51,16 +51,14 @@ public class UserServiceTest : SharedTest
         var role = await roleManager.FindByNameAsync(UserStringConstants.AdminRole);
 
         var testUser = GetUserModels.GetSample();
-        var password = testUser.PasswordHash;
+        testUser.Roles = [role!];
 
-        testUser.Roles = [roleManager.Roles.First()];
-
-        await userRepository.AddAsync(testUser, new CancellationToken());
+        await userService.RegisterUserAsync(testUser, PlaintextPassword, CancellationToken);
 
         // Act
         var result =
-            await userService.AuthenticateUserWithAdminRoleAsync(testUser.Email, password!,
-                new CancellationToken());
+            await userService.AuthenticateUserWithAdminRoleAsync(testUser.Email, PlaintextPassword,
+                CancellationToken);
 
         // Assert
         result.Should().NotBeNull();
@@ -80,12 +78,12 @@ public class UserServiceTest : SharedTest
         var userRepository = new UserRepository(dbContext, userManager);
         var userService = new UserService(userRepository, fileHelperMock.Object);
         var testUser = GetUserModels.GetSample();
-        await userRepository.AddAsync(testUser, new CancellationToken());
+        await userService.RegisterUserAsync(testUser, PlaintextPassword, CancellationToken);
 
         // Act
         var result =
-            await userService.AuthenticateUserWithAdminRoleAsync(testUser.Email, testUser.PasswordHash!,
-                new CancellationToken());
+            await userService.AuthenticateUserWithAdminRoleAsync(testUser.Email, PlaintextPassword,
+                CancellationToken);
 
         // Assert
         result.Should().BeNull();
@@ -105,11 +103,11 @@ public class UserServiceTest : SharedTest
 
         var testUser = GetUserModels.GetSample();
 
-        await userRepository.AddAsync(testUser, new CancellationToken());
+        await userService.RegisterUserAsync(testUser, PlaintextPassword, CancellationToken);
 
         // Act
         var result =
-            await userService.CheckIfUserWithTheEmailIsAlreadyExistAsync(testUser.Email, new CancellationToken());
+            await userService.CheckIfUserWithTheEmailIsAlreadyExistAsync(testUser.Email, CancellationToken);
 
         // Assert
         result.Should().BeTrue();
@@ -121,7 +119,6 @@ public class UserServiceTest : SharedTest
         var fileHelperMock = new Mock<IFileHelper>();
         fileHelperMock.Setup(m => m.DeleteFile(It.IsAny<string[]>(), It.IsAny<string>()));
 
-
         // Arrange
         var dbContext = GetDatabaseContext();
         var userManager = GetUserManager(dbContext);
@@ -130,7 +127,7 @@ public class UserServiceTest : SharedTest
         var testUser = GetUserModels.GetSample();
 
 #pragma warning disable xUnit1031
-        userRepository.AddAsync(testUser, new CancellationToken()).Wait();
+        userService.RegisterUserAsync(testUser, PlaintextPassword, CancellationToken).Wait();
 #pragma warning restore xUnit1031
 
         // Act
@@ -153,15 +150,16 @@ public class UserServiceTest : SharedTest
         var userService = new UserService(userRepository, fileHelperMock.Object);
 
         var testUser = GetUserModels.GetSample();
-        var password = testUser.PasswordHash;
-        await userService.RegisterUserAsync(testUser, new CancellationToken());
+        testUser.PasswordHash = null;
+        await userService.RegisterUserAsync(testUser, PlaintextPassword, CancellationToken);
+
         // Act
         var result =
-            await userService.AuthenticateUserAsync(testUser.Email, password!, new CancellationToken());
-
+            await userService.AuthenticateUserAsync(testUser.Email, PlaintextPassword, CancellationToken);
 
         // Assert
         result.Should().NotBeNull();
         result!.Email.Should().Be(testUser.Email);
+        result.PasswordHash.Should().NotBe(PlaintextPassword);
     }
 }
