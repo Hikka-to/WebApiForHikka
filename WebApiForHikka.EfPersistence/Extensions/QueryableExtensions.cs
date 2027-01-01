@@ -357,7 +357,7 @@ internal static class QueryableExtensions
                 GetFilterBody(property,
                     properties[1..],
                     filter,
-                    paramIndex),
+                    paramIndex + 1),
                 properties[0]);
         }
 
@@ -393,8 +393,11 @@ internal static class QueryableExtensions
             Expression sumBody = param;
             sumBody = GetSortBody(sumBody, properties, paramIndex + 1);
             var sumLambda = Expression.Lambda(sumBody, param);
-            var sumCall =
-                Expression.Call(typeof(Enumerable), "Sum", [enumArgType], body, sumLambda);
+            var sumCall = Expression.Call(
+                typeof(IQueryable).IsAssignableFrom(body.Type)
+                    ? typeof(Queryable)
+                    : typeof(Enumerable),
+                "Sum", [enumArgType], body, sumLambda);
             return sumCall;
         }
 
@@ -409,7 +412,7 @@ internal static class QueryableExtensions
             property = Expression.Property(property, "Value");
 
         return body.NullConditional(
-            GetSortBody(property, properties[1..], paramIndex),
+            GetSortBody(property, properties[1..], paramIndex + 1),
             properties[0]);
     }
 
@@ -446,7 +449,7 @@ internal static class QueryableExtensions
                 GetRankSortBody(property,
                     properties[1..],
                     filter,
-                    paramIndex),
+                    paramIndex + 1),
                 properties[0]);
         }
 
