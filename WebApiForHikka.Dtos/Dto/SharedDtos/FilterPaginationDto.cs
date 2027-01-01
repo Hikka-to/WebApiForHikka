@@ -19,8 +19,10 @@ public class FilterPaginationDto
     public int PageSize { get; set; } = SharedNumberConstatnts.DefaultItemsInOnePage;
 
 
+    [MaxLength(20)]
     public IEnumerable<IEnumerable<FilterDto>> Filters { get; set; } = [];
 
 
+    [MaxLength(10)]
     public IEnumerable<SortDto> Sorts { get; set; } = [];
 }

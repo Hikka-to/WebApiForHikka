@@ -10,9 +10,9 @@ namespace WebApiForHikka.Dtos.MyOwnValidationAttribute;
 public class EntityValidationAttribute<TModel> : ValidationAttribute
     where TModel : class, IModel
 {
-    private string ModelName { get; } = typeof(TModel).Name;
+    private static readonly string ModelName = typeof(TModel).Name;
 
-    private Type ServiceType { get; } = GetServiceType();
+    private static readonly Type CachedServiceType = GetServiceType();
 
     private static Type GetServiceType()
     {
@@ -29,7 +29,7 @@ public class EntityValidationAttribute<TModel> : ValidationAttribute
     protected override ValidationResult IsValid(object? value, ValidationContext validationContext)
     {
         if (value == null) return ValidationResult.Success!;
-        var service = (validationContext.GetRequiredService(ServiceType) as ICrudService<TModel>)!;
+        var service = (validationContext.GetRequiredService(CachedServiceType) as ICrudService<TModel>)!;
 
         switch (value)
         {
