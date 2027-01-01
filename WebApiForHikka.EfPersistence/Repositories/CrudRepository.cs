@@ -158,10 +158,8 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
         filters = filters.ToArray();
         var errors = filters
             .Where(filter =>
-                !FilterColumnSelector.IsColumnValidByReadablePath(entityType, filter.Column) &&
-                !FilterColumnSelector.GetFilterTypes(FilterColumnSelector
-                        .GetColumnByReadablePath(entityType, filter.Column)
-                        .GetProperty().ClrType)
+                !FilterColumnSelector.TryGetColumnByReadablePath(entityType, filter.Column, out var column) ||
+                !FilterColumnSelector.GetFilterTypes(column.GetProperty().ClrType)
                     .Contains(filter.FilterType))
             .Select(filter => filter.Column)
             .ToArray();
