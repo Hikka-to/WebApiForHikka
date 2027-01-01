@@ -39,9 +39,20 @@ public class CharacterController(
     [HttpGet("downloadImage/{imageName}")]
     public IActionResult GetImage([FromRoute] string imageName)
     {
-        var file = fileHelper.GetFile(ControllerStringConstants.CharacterImagePath, imageName);
+        try
+        {
+            var file = fileHelper.GetFile(ControllerStringConstants.CharacterImagePath, imageName);
 
-        return File(file, ControllerStringConstants.JsonImageReturnType, imageName);
+            return File(file, ControllerStringConstants.JsonImageReturnType, imageName);
+        }
+        catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException)
+        {
+            return BadRequest("Invalid file name.");
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return NotFound();
+        }
     }
 
     [AllowAnonymous]

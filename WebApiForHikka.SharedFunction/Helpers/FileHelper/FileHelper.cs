@@ -6,12 +6,52 @@ namespace WebApiForHikka.SharedFunction.Helpers.FileHelper;
 
 public class FileHelper : IFileHelper
 {
+    private static void ValidateFileName(string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName) ||
+            fileName is "." or ".." ||
+            fileName.Contains('/') ||
+            fileName.Contains('\\') ||
+            fileName.Contains("..") ||
+            Path.IsPathRooted(fileName) ||
+            Path.GetFileName(fileName) != fileName)
+        {
+            throw new ArgumentException("Invalid file name.", nameof(fileName));
+        }
+    }
+
+    private static string ResolveTargetDirectory(string[] path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return Path.GetFullPath(Path.Combine([Directory.GetCurrentDirectory(), .. path]));
+    }
+
+    private static string ResolveSafeFilePath(string[] path, string fileName)
+    {
+        ValidateFileName(fileName);
+
+        var fullRoot = ResolveTargetDirectory(path);
+        var fullRootWithSeparator = fullRoot.EndsWith(Path.DirectorySeparatorChar)
+            ? fullRoot
+            : fullRoot + Path.DirectorySeparatorChar;
+
+        var fullPath = Path.GetFullPath(Path.Combine(fullRoot, fileName));
+
+        if (!fullPath.StartsWith(fullRootWithSeparator, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new UnauthorizedAccessException("Access to the requested path is denied.");
+        }
+
+        return fullPath;
+    }
+
     public void DeleteFile(string[] path, string fileName)
     {
+        var filePath = ResolveSafeFilePath(path, fileName);
+
         try
         {
-            File.Delete(Path.Combine(Directory.GetCurrentDirectory(), string.Join("\\", path)) +
-                        fileName);
+            File.Delete(filePath);
         }
         catch (DirectoryNotFoundException)
         {
@@ -36,9 +76,7 @@ public class FileHelper : IFileHelper
 
     public byte[] GetFile(string[] path, string fileName)
     {
-        var targetDirectory =
-            Path.Combine(Directory.GetCurrentDirectory(), string.Join("\\", path));
-        var filePath = Path.Combine(targetDirectory, fileName);
+        var filePath = ResolveSafeFilePath(path, fileName);
 
         return File.ReadAllBytes(filePath);
     }
@@ -55,8 +93,7 @@ public class FileHelper : IFileHelper
 
     public string UploadFileImage(IFormFile file, string[] path)
     {
-        var targetDirectory =
-            Path.Combine(Directory.GetCurrentDirectory(), string.Join("\\", path));
+        var targetDirectory = ResolveTargetDirectory(path);
         Directory.CreateDirectory(targetDirectory);
 
         var fileNameWithoutExtension = Guid.NewGuid();
@@ -76,12 +113,11 @@ public class FileHelper : IFileHelper
 
     public string UploadFileImage(IFormFile file, string[] path, string fileName)
     {
-        var targetDirectory =
-            Path.Combine(Directory.GetCurrentDirectory(), string.Join("\\", path));
-        Directory.CreateDirectory(targetDirectory);
+        ValidateFileName(fileName);
 
-        var webPFileName = $"{fileName}.webp";
-        var filePath = Path.Combine(targetDirectory, webPFileName);
+        var targetDirectory = ResolveTargetDirectory(path);
+        var filePath = ResolveSafeFilePath(path, $"{fileName}.webp");
+        Directory.CreateDirectory(targetDirectory);
 
         using var inputStream = file.OpenReadStream();
         using var skBitmap = SKBitmap.Decode(inputStream);

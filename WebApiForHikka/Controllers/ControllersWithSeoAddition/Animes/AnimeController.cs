@@ -165,18 +165,40 @@ public class AnimeController(
     [HttpGet("downloadImage/{imageName}")]
     public IActionResult GetImage([FromRoute] string imageName)
     {
-        var file = fileHelper.GetFile(ControllerStringConstants.AnimePosterPath, imageName);
+        try
+        {
+            var file = fileHelper.GetFile(ControllerStringConstants.AnimePosterPath, imageName);
 
-        return File(file, ControllerStringConstants.JsonImageReturnType, imageName);
+            return File(file, ControllerStringConstants.JsonImageReturnType, imageName);
+        }
+        catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException)
+        {
+            return BadRequest("Invalid file name.");
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return NotFound();
+        }
     }
 
     [AllowAnonymous]
     [HttpGet("downloadBackdrop/{backdropName}")]
     public IActionResult GetBackdrop([FromRoute] string backdropName)
     {
-        var file = fileHelper.GetFile(ControllerStringConstants.AnimeBackdropPath, backdropName);
+        try
+        {
+            var file = fileHelper.GetFile(ControllerStringConstants.AnimeBackdropPath, backdropName);
 
-        return File(file, ControllerStringConstants.JsonImageReturnType, backdropName);
+            return File(file, ControllerStringConstants.JsonImageReturnType, backdropName);
+        }
+        catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException)
+        {
+            return BadRequest("Invalid file name.");
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return NotFound();
+        }
     }
 
 
