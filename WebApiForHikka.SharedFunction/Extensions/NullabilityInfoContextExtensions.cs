@@ -44,11 +44,11 @@ public static class NullabilityInfoContextExtensions
 
         var nullabilityInfo = context.SubClassCreate(type, subClass);
 
-        if (!type.IsGenericType) return nullabilityInfo;
+        if (!type.IsGenericType || nullabilityInfo.GenericTypeArguments.Length == 0)
+            return nullabilityInfo;
 
         var typeDefinition = type.GetGenericTypeDefinition();
-        var genericArguments = typeDefinition.GetGenericArguments();
-        var genericArgs = new NullabilityInfo?[genericArguments.Length];
+        var genericArgs = new NullabilityInfo?[nullabilityInfo.GenericTypeArguments.Length];
         var definitionSubClass = subClass.IsInterface
             ? typeDefinition.GetInterfaces()[
                 Array.IndexOf(type.GetInterfaces(), typeSubClass)]
@@ -59,20 +59,23 @@ public static class NullabilityInfoContextExtensions
         for (var i = 0; i < genericArgs.Length; i++)
         {
             var genericArg = nullabilityInfo.GenericTypeArguments[i];
-            if (!genericArg.Type.IsGenericParameter) continue;
-            var genericNullableAttribute = genericArg.Type
-                .GetCustomAttribute<NullableAttribute>()?.NullableFlags[0] ?? nullableContext;
-            genericArg = ConstructNullabilityInfo(
-                genericArg.Type,
-                genericNullableAttribute == 1
-                    ? NullabilityState.NotNull
-                    : NullabilityState.Nullable,
-                genericNullableAttribute == 1
-                    ? NullabilityState.NotNull
-                    : NullabilityState.Nullable,
-                genericArg.ElementType,
-                genericArg.GenericTypeArguments
-            );
+            if (genericArg.Type.IsGenericParameter)
+            {
+                var genericNullableAttribute = genericArg.Type
+                    .GetCustomAttribute<NullableAttribute>()?.NullableFlags[0] ?? nullableContext;
+                genericArg = ConstructNullabilityInfo(
+                    genericArg.Type,
+                    genericNullableAttribute == 1
+                        ? NullabilityState.NotNull
+                        : NullabilityState.Nullable,
+                    genericNullableAttribute == 1
+                        ? NullabilityState.NotNull
+                        : NullabilityState.Nullable,
+                    genericArg.ElementType,
+                    genericArg.GenericTypeArguments
+                );
+            }
+
             nullabilityInfo.GenericTypeArguments[i] = genericArgs[i] ?? genericArg;
         }
 
@@ -163,7 +166,7 @@ public static class NullabilityInfoContextExtensions
                 nullabilityInfo.ReadState,
                 nullabilityInfo.WriteState,
                 nullabilityInfo.ElementType,
-                genericArgs!
+                nullabilityInfo.GenericTypeArguments
             );
         }
 
@@ -269,8 +272,14 @@ public static class NullabilityInfoContextExtensions
         if (sameArgs.Length == 0)
             return;
         foreach (var sameArg in sameArgs)
-            genericArgs[sameArg.SubClassIndex!.Value] ??=
-                nullabilityArguments[sameArg.Index];
+        {
+            var subClassIndex = sameArg.SubClassIndex!.Value;
+            if ((uint)subClassIndex < (uint)genericArgs.Length &&
+                (uint)sameArg.Index < (uint)nullabilityArguments.Length)
+            {
+                genericArgs[subClassIndex] ??= nullabilityArguments[sameArg.Index];
+            }
+        }
     }
 
     private static void MergeGenericNullability(this NullabilityInfoContext context, Type type,
@@ -332,21 +341,24 @@ public static class NullabilityInfoContextExtensions
                 .First(i =>
                 {
                     var interfaceTypeHandle = i.Interface;
+                    if (interfaceTypeHandle.Kind != HandleKind.TypeSpecification)
+                        return false;
                     var interfaceType =
                         mdReader.GetTypeSpecification((TypeSpecificationHandle)interfaceTypeHandle);
-                    var signature = (ParameterizedType)
-                        interfaceType.DecodeSignature(
+                    if (interfaceType.DecodeSignature(
                             MetadataExtensions.MinimalSignatureTypeProvider,
-                            default);
+                            default) is not ParameterizedType signature)
+                        return false;
                     var signatureString =
                         ParametrizedTypeToString(signature, runtimeTypeGenericArguments);
                     return signatureString == runtimeSubClass.ToString();
                 });
 
-            var attribute = interfaceImplementation.GetCustomAttributes()
-                .Select(mdReader.GetCustomAttribute)
-                .FirstOrDefault(a =>
+            var nullableContext = type.GetCustomAttribute<NullableContextAttribute>()?.Flag ?? 2;
+            var attributeHandle = interfaceImplementation.GetCustomAttributes()
+                .FirstOrDefault(handle =>
                 {
+                    var a = mdReader.GetCustomAttribute(handle);
                     var ctorHandle = a.Constructor;
 
                     var attributeTypeHandle = ctorHandle.Kind switch
@@ -383,10 +395,22 @@ public static class NullabilityInfoContextExtensions
                                "NullableAttribute");
                 });
 
-            var nullableAttribute = ConvertToNullableAttribute(attribute);
+            var nullableFlags = attributeHandle.IsNil
+                ? [nullableContext]
+                : ConvertToNullableAttribute(mdReader.GetCustomAttribute(attributeHandle), nullableContext)
+                    .NullableFlags;
             var nullabilityInfo =
-                context.GetNullabilityInfo(subClass, nullableAttribute.NullableFlags);
-            var nullableContext = type.GetCustomAttribute<NullableContextAttribute>()?.Flag ?? 2;
+                context.GetNullabilityInfo(subClass, nullableFlags);
+            if (nullabilityInfo.ReadState != NullabilityState.NotNull ||
+                nullabilityInfo.WriteState != NullabilityState.NotNull)
+            {
+                nullabilityInfo = ConstructNullabilityInfo(
+                    nullabilityInfo.Type,
+                    NullabilityState.NotNull,
+                    NullabilityState.NotNull,
+                    nullabilityInfo.ElementType,
+                    nullabilityInfo.GenericTypeArguments);
+            }
             for (var i = 0; i < genericArgs.Length; i++)
             {
                 var genericArg = nullabilityInfo.GenericTypeArguments[i];
@@ -434,14 +458,28 @@ public static class NullabilityInfoContextExtensions
         return context.GetInterfaceNullabilityInfo(type, subClass, ref genericArgs);
     }
 
-    private static NullableAttribute ConvertToNullableAttribute(CustomAttribute attribute)
+    private static NullableAttribute ConvertToNullableAttribute(CustomAttribute attribute,
+        byte fallbackContext = 2)
     {
         var args = attribute.DecodeValue(MetadataExtensions.MinimalAttributeTypeProvider);
-        var arg = (ImmutableArray<CustomAttributeTypedArgument<IType>>)args.FixedArguments[0]
-            .Value!;
-        var flags = arg.Select(a => a.Value).OfType<byte>().ToArray();
-        flags[0] = 1;
-        return new NullableAttribute(flags);
+        if (args.FixedArguments.Length == 0)
+            return new NullableAttribute(fallbackContext);
+
+        var rawValue = args.FixedArguments[0].Value;
+        if (rawValue is byte singleFlag)
+            return new NullableAttribute(singleFlag);
+
+        if (rawValue is ImmutableArray<CustomAttributeTypedArgument<IType>> argArray)
+        {
+            var flags = argArray.Select(a => a.Value).OfType<byte>().ToArray();
+            if (flags.Length == 0)
+                return new NullableAttribute(fallbackContext);
+
+            flags[0] = 1;
+            return new NullableAttribute(flags);
+        }
+
+        return new NullableAttribute(fallbackContext);
     }
 
     #endregion

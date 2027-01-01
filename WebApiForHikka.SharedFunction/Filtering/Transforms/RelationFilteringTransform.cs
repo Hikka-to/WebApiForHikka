@@ -26,6 +26,6 @@ public class RelationFilteringTransform : IFilteringTransform
                     _ => p.ReadableName
                 }
             };
-        }));
+        }).ToArray()).ToArray();
     }
 }

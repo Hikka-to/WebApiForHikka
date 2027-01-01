@@ -11,19 +11,42 @@ public static partial class Filtering
         Transforms =
         [
             ..Transforms,
-            ..Assembly.GetExecutingAssembly().GetTypes().Where(t =>
+            ..GetLoadableTypes(Assembly.GetExecutingAssembly()).Where(t =>
                     t is { IsClass: true, IsAbstract: false, IsGenericType: false } &&
                     t.GetConstructors().Any(c => c.GetParameters().Length == 0) &&
                     typeof(IFilteringTransform).IsAssignableFrom(t) && Transforms.All(t2 => t2.GetType() != t))
                 .Select(Activator.CreateInstance).OfType<IFilteringTransform>()
         ];
+
+        SortTransforms = Transforms.Where(IsSortTransform).ToArray();
+        FilterTransforms = Transforms.Where(IsFilterTransform).ToArray();
     }
 
-    public static IEnumerable<IFilteringTransform> SortTransforms =>
-        Transforms.Where(t => t is not IFilterFilteringTransform);
+    private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types.OfType<Type>();
+        }
+    }
 
-    public static IEnumerable<IFilteringTransform> FilterTransforms =>
-        Transforms.Where(t => t is not ISortFilteringTransform);
+    public static bool IsSortTransform(IFilteringTransform transform)
+    {
+        return transform is ISortFilteringTransform or not IFilterFilteringTransform;
+    }
+
+    public static bool IsFilterTransform(IFilteringTransform transform)
+    {
+        return transform is IFilterFilteringTransform or not ISortFilteringTransform;
+    }
+
+    public static IEnumerable<IFilteringTransform> SortTransforms { get; }
+
+    public static IEnumerable<IFilteringTransform> FilterTransforms { get; }
 
     public static string GetReadablePath(this IEnumerable<FilteringItem> items)
     {
