@@ -24,19 +24,28 @@ public class FileContentTypeAttribute : ValidationAttribute
         if (value is not IFormFile file)
             throw new ArgumentException("The property must be an IFormFile", nameof(value));
 
-        return ContentType.Split(',', StringSplitOptions.TrimEntries).Any(type =>
+        var fileContentType = file.ContentType;
+        if (string.IsNullOrEmpty(fileContentType))
+            return false;
+
+        return ContentType.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Any(type =>
         {
             var fileParts = type.Split('*');
-            var fileContentType = file.ContentType;
-            if (!fileContentType.StartsWith(fileParts.First()) || !fileContentType.EndsWith(fileParts.Last()))
+            if (fileParts.Length == 1)
+                return string.Equals(fileContentType, type, StringComparison.OrdinalIgnoreCase);
+
+            if (!fileContentType.StartsWith(fileParts.First(), StringComparison.OrdinalIgnoreCase) ||
+                !fileContentType.EndsWith(fileParts.Last(), StringComparison.OrdinalIgnoreCase))
                 return false;
 
             var index = 0;
             foreach (var part in fileParts)
             {
-                index = fileContentType.IndexOf(part, index, StringComparison.Ordinal) + part.Length;
-                if (index == -1)
+                var found = fileContentType.IndexOf(part, index, StringComparison.OrdinalIgnoreCase);
+                if (found == -1)
                     return false;
+
+                index = found + part.Length;
             }
 
             return true;
