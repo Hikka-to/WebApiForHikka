@@ -19,10 +19,11 @@ public static class PersistenceExtensions
         foreach (var enumType in enumTypes)
             dataSourceBuilder.MapEnum(enumType);
         var dataSource = dataSourceBuilder.Build();
-        services.AddDbContext<HikkaDbContext>(options =>
+        services.AddSingleton(dataSource);
+        services.AddDbContext<HikkaDbContext>((sp, options) =>
         {
             options
-                .UseNpgsql(dataSource, npgsqlOptions =>
+                .UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>(), npgsqlOptions =>
                 {
                     foreach (var enumType in enumTypes)
                         npgsqlOptions.MapEnum(enumType);

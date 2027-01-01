@@ -14,26 +14,33 @@ public class JwtTokenFactory(
     IUserClaimsPrincipalFactory<User> claimsFactory
 ) : IJwtTokenFactory
 {
+    private static readonly JwtSecurityTokenHandler TokenHandler = new();
+
     public async Task<string?> GetJwtTokenAsync(User user, IConfiguration configuration)
     {
+        var jwtKey = configuration[AppSettingsStringConstants.JwtKey];
+        if (string.IsNullOrWhiteSpace(jwtKey))
+            throw new InvalidOperationException(
+                $"Configuration value '{AppSettingsStringConstants.JwtKey}' is missing or empty.");
+
         var claimsPrincipal = await claimsFactory.CreateAsync(user);
         Claim[] claims =
         [
             ..claimsPrincipal.Claims,
-            new Claim(JwtRegisteredClaimNames.Aud, configuration[AppSettingsStringConstants.JwtAudience]!),
-            new Claim(JwtRegisteredClaimNames.Iss, configuration[AppSettingsStringConstants.JwtIssuer]!)
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         ];
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes(configuration[AppSettingsStringConstants.JwtKey]!);
+        var key = Encoding.UTF8.GetBytes(jwtKey);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
+            Issuer = configuration[AppSettingsStringConstants.JwtIssuer],
+            Audience = configuration[AppSettingsStringConstants.JwtAudience],
             Expires = DateTime.UtcNow.AddDays(SharedNumberConstatnts.HowManyDayExpiresForJwt),
             SigningCredentials =
                 new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
         };
-        var token = tokenHandler.CreateToken(tokenDescriptor);
-        var tokenString = tokenHandler.WriteToken(token);
+        var token = TokenHandler.CreateToken(tokenDescriptor);
+        var tokenString = TokenHandler.WriteToken(token);
 
         return tokenString;
     }

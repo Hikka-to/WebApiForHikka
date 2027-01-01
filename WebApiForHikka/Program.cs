@@ -1,8 +1,8 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi.Models;
 using WebApiForHikka.ServiceDefaults;
 using WebApiForHikka.WebApi.Conventions;
 using WebApiForHikka.WebApi.Extensions;
+using WebApiForHikka.WebApi.Helpers;
 using WebApiForHikka.WebApi.SwaggerFilters;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -52,13 +52,12 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 
-builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
+builder.Services.AddAutoMapper(typeof(MappingProfiles).Assembly);
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLoggingMiddleware();
 builder.Services.AddExceptionHandlerMiddleware();
-builder.Services.Configure<TokenOptions>(builder.Configuration.GetSection("TokenOptions"));
 
 builder.Services.AddIdentity();
 builder.Services.AddJwtAuthentication(builder.Configuration);

@@ -22,8 +22,9 @@ public class RelationCrudControllerResponseTypesOperationFilter : IOperationFilt
         {
             ["Create"] = () =>
             {
-                Response("200", "Created", typeof(int));
+                Response("200", "Created", typeof(Guid));
                 Response("401", "Unauthorized");
+                Response("404", "Not Found", typeof(string));
                 Response("422", "Model Validation Error",
                     typeof(IDictionary<string, IEnumerable<string>>));
             },
@@ -41,7 +42,7 @@ public class RelationCrudControllerResponseTypesOperationFilter : IOperationFilt
 
         foreach (var (statusCode, _) in operation.Responses.ToDictionary())
         {
-            if (responseAttributes.Any(a => a.StatusCode == int.Parse(statusCode))) continue;
+            if (int.TryParse(statusCode, out var parsed) && responseAttributes.Any(a => a.StatusCode == parsed)) continue;
             operation.Responses.Remove(statusCode);
         }
         
@@ -51,7 +52,7 @@ public class RelationCrudControllerResponseTypesOperationFilter : IOperationFilt
 
         void Response(string responseCode, string description, Type? responseType = null)
         {
-            if (responseAttributes.Any(a => a.StatusCode == int.Parse(responseCode))) return;
+            if (int.TryParse(responseCode, out var parsed) && responseAttributes.Any(a => a.StatusCode == parsed)) return;
 
             if (responseType == null)
                 operation.Responses[responseCode] = new OpenApiResponse
