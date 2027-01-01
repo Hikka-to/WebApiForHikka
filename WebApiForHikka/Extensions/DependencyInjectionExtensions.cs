@@ -1,7 +1,6 @@
 ﻿using WebApiForHikka.Application.Shared;
 using WebApiForHikka.EfPersistence.Repositories;
 using WebApiForHikka.SharedFunction.Extensions;
-using WebApiForHikka.SharedFunction.HashFunction;
 using WebApiForHikka.SharedFunction.Helpers.ColorHelper;
 using WebApiForHikka.SharedFunction.Helpers.FileHelper;
 using WebApiForHikka.SharedFunction.Helpers.LinkFactory;
@@ -19,9 +18,17 @@ public static class DependencyInjectionExtensions
                      !t.IsGenericTypeDefinition &&
                      t.GenericIsSubclassOf(baseClass)))
         {
-            var interfaceType = service.GetInterfaces().Last(i => i.GetInterfaces().Any(si =>
-                si.IsGenericType
-                && si.GetGenericTypeDefinition() == baseInterface));
+            var matchingInterfaces = service.GetInterfaces()
+                .Where(i => i.GetInterfaces().Any(si =>
+                    si.IsGenericType
+                    && si.GetGenericTypeDefinition() == baseInterface))
+                .ToArray();
+
+            var interfaceType = matchingInterfaces
+                .Where(candidate => !matchingInterfaces.Any(other => other != candidate && candidate.IsAssignableFrom(other)))
+                .OrderByDescending(i => i.GetInterfaces().Length)
+                .ThenBy(i => i.FullName, StringComparer.Ordinal)
+                .First();
             services.AddScoped(interfaceType, service);
         }
     }
@@ -36,7 +43,6 @@ public static class DependencyInjectionExtensions
         services.AddBaseClassArchitecture(typeof(CrudService<,>), typeof(ICrudService<>));
 
         //Helpers
-        services.AddScoped<IHashFunctions, HashFunctions>();
         services.AddScoped<IFileHelper, FileHelper>();
         services.AddScoped<IColorHelper, ColorHelper>();
         services.AddScoped<IJwtTokenFactory, JwtTokenFactory>();

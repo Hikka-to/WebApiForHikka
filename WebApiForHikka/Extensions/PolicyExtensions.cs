@@ -17,7 +17,7 @@ public static class PolicyExtensions
                     .NotInRole(UserStringConstants.BannedRole))
             .AddPolicy(ControllerStringConstants.CanAccessOnlyAdmin, policy =>
                 policy.RequireRole(UserStringConstants.AdminRole)
-                    .NotInRole(UserStringConstants.BannedRole, UserStringConstants.UserRole));
+                    .NotInRole(UserStringConstants.BannedRole));
     }
 
     public static AuthorizationPolicyBuilder NotInRole(this AuthorizationPolicyBuilder policy, params string[] roles)

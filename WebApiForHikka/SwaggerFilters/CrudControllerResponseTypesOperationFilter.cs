@@ -67,7 +67,7 @@ public class CrudControllerResponseTypesOperationFilter : IOperationFilter
 
         foreach (var (statusCode, _) in operation.Responses.ToDictionary())
         {
-            if (responseAttributes.Any(a => a.StatusCode == int.Parse(statusCode))) continue;
+            if (int.TryParse(statusCode, out var parsed) && responseAttributes.Any(a => a.StatusCode == parsed)) continue;
             operation.Responses.Remove(statusCode);
         }
 
@@ -77,7 +77,7 @@ public class CrudControllerResponseTypesOperationFilter : IOperationFilter
 
         void Response(string responseCode, string description, Type? responseType = null)
         {
-            if (responseAttributes.Any(a => a.StatusCode == int.Parse(responseCode))) return;
+            if (int.TryParse(responseCode, out var parsed) && responseAttributes.Any(a => a.StatusCode == parsed)) return;
 
             if (responseType == null)
                 operation.Responses[responseCode] = new OpenApiResponse

@@ -31,7 +31,11 @@ public abstract class RelationCrudController<TModel, TFirstModel, TSecondModel, 
         CancellationToken cancellationToken)
     {
         var errorEndPoint = ValidateRequest(
-            new ThingsToValidateBase());
+            new ThingsToValidateRelation
+            {
+                FirstId = firstId,
+                SecondId = secondId
+            });
         if (errorEndPoint.IsError) return errorEndPoint.GetError();
 
 
@@ -89,7 +93,8 @@ public abstract class RelationCrudController<TModel, TFirstModel, TSecondModel, 
 
         if (!ModelState.IsValid)
         {
-            errorEndPoint.BadRequestObjectResult = BadRequest(GetAllErrorsDuringValidation());
+            errorEndPoint.BadRequestObjectResult = new BadRequestObjectResult(GetAllErrorsDuringValidation())
+                { StatusCode = 422 };
             return errorEndPoint;
         }
 

@@ -34,17 +34,25 @@ public class RelationControllerModelConvention : IControllerModelConvention
                 route.Template = route.Template.Replace("firstId", firstIdName).Replace("secondId", secondIdName);
 
             foreach (var parameter in action.Parameters)
-                parameter.BindingInfo = parameter.Name switch
+            {
+                var mappedName = parameter.Name switch
                 {
-                    "firstId" => new BindingInfo { BinderModelName = firstIdName },
-                    "secondId" => new BindingInfo { BinderModelName = secondIdName },
-                    _ => parameter.BindingInfo
+                    "firstId" => firstIdName,
+                    "secondId" => secondIdName,
+                    _ => null
                 };
+
+                if (mappedName is null) continue;
+
+                parameter.BindingInfo ??= new BindingInfo();
+                parameter.BindingInfo.BinderModelName = mappedName;
+                parameter.BindingInfo.BindingSource ??= BindingSource.Path;
+            }
         }
     }
 
     private static string ToLowerFirstChar(string str)
     {
-        return char.ToLower(str[0]) + str[1..];
+        return char.ToLowerInvariant(str[0]) + str[1..];
     }
 }
