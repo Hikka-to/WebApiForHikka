@@ -7,6 +7,8 @@ public static class CorsExtensions
 
     public static IServiceCollection AddCorsPolicies(this IServiceCollection services, IConfiguration configuration)
     {
+        var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
         services.AddCors(options =>
         {
             options.AddPolicy(AllowAllOrigins,
@@ -17,15 +19,12 @@ public static class CorsExtensions
                         .AllowAnyMethod()
                         .AllowAnyHeader();
                 });
-        });
 
-        services.AddCors(options =>
-        {
             options.AddPolicy(AllowSpecificOrigins,
                 builder =>
                 {
                     builder
-                        .WithOrigins(configuration.GetValue<string[]>("Cors:AllowedOrigins") ?? [])
+                        .WithOrigins(allowedOrigins)
                         .AllowAnyMethod()
                         .AllowAnyHeader();
                 });

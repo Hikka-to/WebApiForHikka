@@ -105,13 +105,13 @@ public static class Extensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Adding health checks endpoints to applications in non-development environments has security implications.
+        // Adding health checks and metrics endpoints to applications in non-development environments has security implications.
         // See https://aka.ms/dotnet/aspire/healthchecks for details before enabling these endpoints in non-development environments.
-
-        app.MapPrometheusScrapingEndpoint();
 
         if (app.Environment.IsDevelopment())
         {
+            app.MapPrometheusScrapingEndpoint();
+
             // All health checks must pass for app to be considered ready to accept traffic after starting
             app.MapHealthChecks("/health");
 
