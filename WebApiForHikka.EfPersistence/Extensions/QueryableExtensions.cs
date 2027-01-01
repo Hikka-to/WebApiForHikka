@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
@@ -9,15 +10,76 @@ namespace WebApiForHikka.EfPersistence.Extensions;
 
 internal static class QueryableExtensions
 {
+    private sealed class ValueHolder<T>(T value)
+    {
+        public T Value { get; } = value;
+    }
+
+    private static Expression CreateParameterExpression<T>(T value)
+    {
+        return Expression.Property(
+            Expression.Constant(new ValueHolder<T>(value)),
+            nameof(ValueHolder<T>.Value));
+    }
+
+    private static Expression CreateParameterExpression(object value, Type type)
+    {
+        var holderType = typeof(ValueHolder<>).MakeGenericType(type);
+        var holder = Activator.CreateInstance(holderType, value)!;
+        return Expression.Property(
+            Expression.Constant(holder, holderType),
+            nameof(ValueHolder<object>.Value));
+    }
+
+    private static string EscapeLikePattern(string filter)
+    {
+        return filter
+            .Replace(@"\", @"\\")
+            .Replace("%", @"\%")
+            .Replace("_", @"\_")
+            .Replace("[", @"\[");
+    }
+
+    private static Expression CreateCompareToExpression(Expression body, string filter)
+    {
+        var targetType = Nullable.GetUnderlyingType(body.Type) ?? body.Type;
+        var parsedFilter = ToType(targetType, filter);
+        var parameterExpression = CreateParameterExpression(parsedFilter, targetType);
+
+        var compareTo = body.Type.GetMethod("CompareTo", [targetType]) ??
+                        body.Type.GetMethod("CompareTo", [typeof(object)]);
+
+        if (compareTo is null)
+            throw new ArgumentException($"Type '{body.Type.Name}' does not support comparison.",
+                nameof(body));
+
+        var expectedParamType = compareTo.GetParameters()[0].ParameterType;
+        if (parameterExpression.Type != expectedParamType)
+            parameterExpression = Expression.Convert(parameterExpression, expectedParamType);
+
+        return Expression.Call(body, compareTo, parameterExpression);
+    }
+
     private static readonly ReadOnlyDictionary<FilterType, Func<Expression, string, Expression>>
         Filters =
             new Dictionary<FilterType, Func<Expression, string, Expression>>
             {
                 [FilterType.Strict] = (body, filter) =>
                 {
-                    if (body.Type != typeof(string))
-                        body = Expression.Call(body, "ToString", Type.EmptyTypes);
-                    return Expression.Equal(body, Expression.Constant(filter));
+                    if (body.Type == typeof(string))
+                        return Expression.Equal(body, CreateParameterExpression(filter));
+
+                    if (TryToType(body.Type, filter, out var parsedFilter))
+                    {
+                        var targetType = Nullable.GetUnderlyingType(body.Type) ?? body.Type;
+                        var parameterExpression = CreateParameterExpression(parsedFilter!, targetType);
+                        if (body.Type != targetType)
+                            parameterExpression = Expression.Convert(parameterExpression, body.Type);
+                        return Expression.Equal(body, parameterExpression);
+                    }
+
+                    body = Expression.Call(body, "ToString", Type.EmptyTypes);
+                    return Expression.Equal(body, CreateParameterExpression(filter));
                 },
                 [FilterType.Like] = (body, filter) =>
                 {
@@ -25,7 +87,7 @@ internal static class QueryableExtensions
                         body = Expression.Call(body, "ToString", Type.EmptyTypes);
                     return Expression.Call(typeof(DbFunctionsExtensions), "Like", Type.EmptyTypes,
                         Expression.Constant(EF.Functions), body,
-                        Expression.Constant(filter));
+                        CreateParameterExpression(filter));
                 },
                 [FilterType.InsensitiveLike] = (body, filter) =>
                 {
@@ -34,33 +96,27 @@ internal static class QueryableExtensions
                     return Expression.Call(typeof(NpgsqlDbFunctionsExtensions), "ILike",
                         Type.EmptyTypes,
                         Expression.Constant(EF.Functions), body,
-                        Expression.Constant(filter));
+                        CreateParameterExpression(filter));
                 },
                 [FilterType.Contains] = (body, filter) =>
                 {
                     if (body.Type != typeof(string))
                         body = Expression.Call(body, "ToString", Type.EmptyTypes);
-                    filter = filter
-                        .Replace(@"\", @"\\")
-                        .Replace("%", @"\%")
-                        .Replace("_", @"\_")
-                        .Replace("[", @"\[");
+                    var escaped = EscapeLikePattern(filter);
                     return Expression.Call(typeof(DbFunctionsExtensions), "Like", Type.EmptyTypes,
-                        Expression.Constant(EF.Functions), body, Expression.Constant($"%{filter}%"),
+                        Expression.Constant(EF.Functions), body,
+                        CreateParameterExpression($"%{escaped}%"),
                         Expression.Constant("\\"));
                 },
                 [FilterType.InsensitiveContains] = (body, filter) =>
                 {
                     if (body.Type != typeof(string))
                         body = Expression.Call(body, "ToString", Type.EmptyTypes);
-                    filter = filter
-                        .Replace(@"\", @"\\")
-                        .Replace("%", @"\%")
-                        .Replace("_", @"\_")
-                        .Replace("[", @"\[");
+                    var escaped = EscapeLikePattern(filter);
                     return Expression.Call(typeof(NpgsqlDbFunctionsExtensions), "ILike",
                         Type.EmptyTypes,
-                        Expression.Constant(EF.Functions), body, Expression.Constant($"%{filter}%"),
+                        Expression.Constant(EF.Functions), body,
+                        CreateParameterExpression($"%{escaped}%"),
                         Expression.Constant("\\"));
                 },
                 [FilterType.StartsWith] = (body, filter) =>
@@ -68,69 +124,55 @@ internal static class QueryableExtensions
                     if (body.Type != typeof(string))
                         body = Expression.Call(body, "ToString", Type.EmptyTypes);
                     return Expression.Call(body, "StartsWith", Type.EmptyTypes,
-                        Expression.Constant(filter));
+                        CreateParameterExpression(filter));
                 },
                 [FilterType.EndsWith] = (body, filter) =>
                 {
                     if (body.Type != typeof(string))
                         body = Expression.Call(body, "ToString", Type.EmptyTypes);
                     return Expression.Call(body, "EndsWith", Type.EmptyTypes,
-                        Expression.Constant(filter));
+                        CreateParameterExpression(filter));
                 },
                 [FilterType.InsensitiveStartsWith] = (body, filter) =>
                 {
                     if (body.Type != typeof(string))
                         body = Expression.Call(body, "ToString", Type.EmptyTypes);
-                    filter = filter
-                        .Replace(@"\", @"\\")
-                        .Replace("%", @"\%")
-                        .Replace("_", @"\_")
-                        .Replace("[", @"\[");
+                    var escaped = EscapeLikePattern(filter);
                     return Expression.Call(typeof(NpgsqlDbFunctionsExtensions), "ILike",
                         Type.EmptyTypes,
-                        Expression.Constant(EF.Functions), body, Expression.Constant($"{filter}%"),
+                        Expression.Constant(EF.Functions), body,
+                        CreateParameterExpression($"{escaped}%"),
                         Expression.Constant("\\"));
                 },
                 [FilterType.InsensitiveEndsWith] = (body, filter) =>
                 {
                     if (body.Type != typeof(string))
                         body = Expression.Call(body, "ToString", Type.EmptyTypes);
-                    filter = filter
-                        .Replace(@"\", @"\\")
-                        .Replace("%", @"\%")
-                        .Replace("_", @"\_")
-                        .Replace("[", @"\[");
+                    var escaped = EscapeLikePattern(filter);
                     return Expression.Call(typeof(NpgsqlDbFunctionsExtensions), "ILike",
                         Type.EmptyTypes,
-                        Expression.Constant(EF.Functions), body, Expression.Constant($"%{filter}"),
+                        Expression.Constant(EF.Functions), body,
+                        CreateParameterExpression($"%{escaped}"),
                         Expression.Constant("\\"));
                 },
                 [FilterType.Bigger] = (body, filter) =>
                 {
-                    var parsedFilter = ToType(body.Type, filter);
-                    var compare = Expression.Call(body, "CompareTo", Type.EmptyTypes,
-                        Expression.Constant(parsedFilter));
+                    var compare = CreateCompareToExpression(body, filter);
                     return Expression.GreaterThan(compare, Expression.Constant(0));
                 },
                 [FilterType.Smaller] = (body, filter) =>
                 {
-                    var parsedFilter = ToType(body.Type, filter);
-                    var compare = Expression.Call(body, "CompareTo", Type.EmptyTypes,
-                        Expression.Constant(parsedFilter));
+                    var compare = CreateCompareToExpression(body, filter);
                     return Expression.LessThan(compare, Expression.Constant(0));
                 },
                 [FilterType.BiggerOrEqual] = (body, filter) =>
                 {
-                    var parsedFilter = ToType(body.Type, filter);
-                    var compare = Expression.Call(body, "CompareTo", Type.EmptyTypes,
-                        Expression.Constant(parsedFilter));
+                    var compare = CreateCompareToExpression(body, filter);
                     return Expression.GreaterThanOrEqual(compare, Expression.Constant(0));
                 },
                 [FilterType.SmallerOrEqual] = (body, filter) =>
                 {
-                    var parsedFilter = ToType(body.Type, filter);
-                    var compare = Expression.Call(body, "CompareTo", Type.EmptyTypes,
-                        Expression.Constant(parsedFilter));
+                    var compare = CreateCompareToExpression(body, filter);
                     return Expression.LessThanOrEqual(compare, Expression.Constant(0));
                 },
                 [FilterType.WebSearch] = (body, filter) =>
@@ -145,11 +187,25 @@ internal static class QueryableExtensions
                         Expression.Call(typeof(NpgsqlFullTextSearchDbFunctionsExtensions),
                             "WebSearchToTsQuery", Type.EmptyTypes,
                             Expression.Constant(EF.Functions),
-                            Expression.Constant(filter));
+                            CreateParameterExpression(filter));
                     return Expression.Call(typeof(NpgsqlFullTextSearchLinqExtensions), "Matches",
                         Type.EmptyTypes, body, query);
                 }
             }.AsReadOnly();
+
+    private static bool TryToType(Type type, string filter, out object? value)
+    {
+        try
+        {
+            value = ToType(type, filter);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            value = null;
+            return false;
+        }
+    }
 
     private static object ToType(Type type, string filter)
     {
@@ -158,19 +214,72 @@ internal static class QueryableExtensions
         if (type == typeof(string))
             return filter;
 
-        if (type.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .FirstOrDefault(m => m.Name == "Parse" && m.GetParameters().Length == 1 &&
-                                     m.GetParameters()[0].ParameterType == typeof(string)) is
-            { } parseMethod)
-            return parseMethod.Invoke(null, [filter])!;
+        if (type.IsEnum)
+        {
+            if (Enum.TryParse(type, filter, ignoreCase: true, out var enumValue) &&
+                Enum.IsDefined(type, enumValue))
+                return enumValue;
 
-        if (type.GetConstructors()
-                .FirstOrDefault(c => c.GetParameters().Length == 1 &&
-                                     c.GetParameters()[0].ParameterType == typeof(string)) is
-            { } constructor)
-            return constructor.Invoke([filter]);
+            throw new ArgumentException(
+                $"Value '{filter}' is not valid for enum type '{type.Name}'.", nameof(filter));
+        }
 
-        throw new ArgumentException("Type not supported", nameof(type));
+        if (type == typeof(DateTime))
+        {
+            if (DateTime.TryParse(filter, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal,
+                    out var dateTime))
+                return DateTime.SpecifyKind(dateTime, DateTimeKind.Utc);
+
+            throw new ArgumentException(
+                $"Value '{filter}' is not a valid DateTime.", nameof(filter));
+        }
+
+        if (type.GetMethod("Parse", BindingFlags.Public | BindingFlags.Static, null,
+                [typeof(string), typeof(IFormatProvider)], null) is { } cultureParseMethod)
+        {
+            try
+            {
+                return cultureParseMethod.Invoke(null, [filter, CultureInfo.InvariantCulture])!;
+            }
+            catch (TargetInvocationException ex)
+            {
+                throw new ArgumentException(
+                    $"Value '{filter}' could not be parsed as '{type.Name}'.",
+                    nameof(filter), ex.InnerException ?? ex);
+            }
+        }
+
+        if (type.GetMethod("Parse", BindingFlags.Public | BindingFlags.Static, null,
+                [typeof(string)], null) is { } parseMethod)
+        {
+            try
+            {
+                return parseMethod.Invoke(null, [filter])!;
+            }
+            catch (TargetInvocationException ex)
+            {
+                throw new ArgumentException(
+                    $"Value '{filter}' could not be parsed as '{type.Name}'.",
+                    nameof(filter), ex.InnerException ?? ex);
+            }
+        }
+
+        if (type.GetConstructor([typeof(string)]) is { } constructor)
+        {
+            try
+            {
+                return constructor.Invoke([filter]);
+            }
+            catch (TargetInvocationException ex)
+            {
+                throw new ArgumentException(
+                    $"Value '{filter}' could not be parsed as '{type.Name}'.",
+                    nameof(filter), ex.InnerException ?? ex);
+            }
+        }
+
+        throw new ArgumentException($"Type '{type.Name}' is not supported.", nameof(type));
     }
 
     private static bool IsNullableType(this Type type, string propertyOrField)
@@ -178,14 +287,20 @@ internal static class QueryableExtensions
         var nullabilityContext = new NullabilityInfoContext();
         if (type.GetProperty(propertyOrField) is { } propertyInfo)
         {
+            if (Nullable.GetUnderlyingType(propertyInfo.PropertyType) is not null)
+                return true;
+
             var nullabilityInfo = nullabilityContext.Create(propertyInfo);
-            return nullabilityInfo.WriteState is NullabilityState.Nullable;
+            return nullabilityInfo.ReadState is NullabilityState.Nullable;
         }
 
         if (type.GetField(propertyOrField) is not { } fieldInfo) return false;
         {
+            if (Nullable.GetUnderlyingType(fieldInfo.FieldType) is not null)
+                return true;
+
             var nullabilityInfo = nullabilityContext.Create(fieldInfo);
-            return nullabilityInfo.WriteState is NullabilityState.Nullable;
+            return nullabilityInfo.ReadState is NullabilityState.Nullable;
         }
     }
 
@@ -198,9 +313,12 @@ internal static class QueryableExtensions
         string propertyOrField)
     {
         var property = Expression.PropertyOrField(expression, propertyOrField);
+        var canBeNull = !property.Type.IsValueType ||
+                        Nullable.GetUnderlyingType(property.Type) is not null;
 
-        return expression.Type.IsNullableType(propertyOrField)
-            ? Expression.Condition(Expression.NotEqual(property, Expression.Constant(null)),
+        return canBeNull && expression.Type.IsNullableType(propertyOrField)
+            ? Expression.Condition(
+                Expression.NotEqual(property, Expression.Constant(null, property.Type)),
                 body,
                 Expression.Default(body.Type))
             : body;
@@ -238,7 +356,8 @@ internal static class QueryableExtensions
             return body.NullConditional(
                 GetFilterBody(property,
                     properties[1..],
-                    filter),
+                    filter,
+                    paramIndex),
                 properties[0]);
         }
 
@@ -272,7 +391,7 @@ internal static class QueryableExtensions
 
             var param = Expression.Parameter(enumArgType, GetParameterName(paramIndex + 1));
             Expression sumBody = param;
-            sumBody = GetSortBody(sumBody, properties);
+            sumBody = GetSortBody(sumBody, properties, paramIndex + 1);
             var sumLambda = Expression.Lambda(sumBody, param);
             var sumCall =
                 Expression.Call(typeof(Enumerable), "Sum", [enumArgType], body, sumLambda);
@@ -290,7 +409,7 @@ internal static class QueryableExtensions
             property = Expression.Property(property, "Value");
 
         return body.NullConditional(
-            GetSortBody(property, properties[1..]),
+            GetSortBody(property, properties[1..], paramIndex),
             properties[0]);
     }
 
@@ -304,16 +423,16 @@ internal static class QueryableExtensions
         {
             var enumArgType = enumerableType.GetGenericArguments()[0];
             var param = Expression.Parameter(enumArgType, GetParameterName(paramIndex + 1));
-            Expression anyBody = param;
-            anyBody = GetRankSortBody(anyBody, properties, filter, paramIndex + 1);
+            Expression maxBody = param;
+            maxBody = GetRankSortBody(maxBody, properties, filter, paramIndex + 1);
 
-            var anyLambda = Expression.Lambda(anyBody, param);
-            var anyCall = Expression.Call(
+            var maxLambda = Expression.Lambda(maxBody, param);
+            var maxCall = Expression.Call(
                 typeof(IQueryable).IsAssignableFrom(body.Type)
                     ? typeof(Queryable)
-                    : typeof(Enumerable), "Any",
-                [enumArgType], body, anyLambda);
-            return anyCall;
+                    : typeof(Enumerable), "Max",
+                [enumArgType], body, maxLambda);
+            return maxCall;
         }
 
         if (properties.Length != 0)
@@ -326,7 +445,8 @@ internal static class QueryableExtensions
             return body.NullConditional(
                 GetRankSortBody(property,
                     properties[1..],
-                    filter),
+                    filter,
+                    paramIndex),
                 properties[0]);
         }
 
@@ -340,7 +460,7 @@ internal static class QueryableExtensions
             Expression.Call(typeof(NpgsqlFullTextSearchDbFunctionsExtensions),
                 "WebSearchToTsQuery", Type.EmptyTypes,
                 Expression.Constant(EF.Functions),
-                Expression.Constant(filter));
+                CreateParameterExpression(filter));
         return Expression.Call(typeof(NpgsqlFullTextSearchLinqExtensions), "Rank",
             Type.EmptyTypes, body, query);
     }
@@ -387,62 +507,36 @@ internal static class QueryableExtensions
 
     public static IQueryable<T> Filter<T>(this IQueryable<T> source, Filter filter)
     {
-        var param = Expression.Parameter(typeof(T), GetParameterName(0));
-        Expression body = param;
-        body = GetFilterBody(body, filter.Column.Split('.'), filter);
-
-        var lambda = Expression.Lambda<Func<T, bool>>(body, param);
-
-        return filter.FilterType switch
-        {
-            FilterType.OrderedWebSearch or FilterType.DescendingOrderedWebSearch when
-                typeof(IOrderedQueryable<T>).IsAssignableFrom(source.Expression.Type) =>
-                ((IOrderedQueryable<T>)source)
-                .ThenRankSort(filter.Column, filter.SearchTerm,
-                    filter.FilterType == FilterType.OrderedWebSearch)
-                .Where(lambda),
-            FilterType.OrderedWebSearch or FilterType.DescendingOrderedWebSearch => source
-                .Where(lambda)
-                .RankSort(filter.Column, filter.SearchTerm,
-                    filter.FilterType == FilterType.OrderedWebSearch),
-            _ => source.Where(lambda)
-        };
+        return source.Filter([filter]);
     }
 
     public static IQueryable<T> Filter<T>(this IQueryable<T> source, IEnumerable<Filter> filters)
     {
-        filters = filters.ToArray();
+        var filterArray = filters as Filter[] ?? filters.ToArray();
+        if (filterArray.Length == 0)
+            return source;
 
         var param = Expression.Parameter(typeof(T), GetParameterName(0));
-        Expression body = param;
-        body = filters.Select(f => GetFilterBody(body, f.Column.Split('.'), f))
-            .Aggregate(Expression.Or);
+        var body = filterArray
+            .Select(f => GetFilterBody(param, f.Column.Split('.'), f))
+            .Aggregate<Expression>(Expression.OrElse);
 
         var lambda = Expression.Lambda<Func<T, bool>>(body, param);
 
-        if (!typeof(IOrderedQueryable<T>).IsAssignableFrom(source.Expression.Type))
-            return filters.Aggregate(source.Where(lambda), (current, filter) =>
-                filter.FilterType switch
-                {
-                    FilterType.OrderedWebSearch or FilterType.DescendingOrderedWebSearch when
-                        typeof(IOrderedQueryable<T>).IsAssignableFrom(current.Expression.Type) =>
-                        ((IOrderedQueryable<T>)current).ThenRankSort(
-                            filter.Column, filter.SearchTerm,
-                            filter.FilterType == FilterType.OrderedWebSearch)
-                        .Where(lambda),
-                    FilterType.OrderedWebSearch or FilterType.DescendingOrderedWebSearch =>
-                        current.RankSort(filter.Column, filter.SearchTerm,
-                            filter.FilterType == FilterType.OrderedWebSearch),
-                    _ => current
-                });
-        return filters.Aggregate((IOrderedQueryable<T>)source, (current, filter) =>
-            filter.FilterType switch
-            {
-                FilterType.OrderedWebSearch or FilterType.DescendingOrderedWebSearch =>
-                    current.ThenRankSort(filter.Column, filter.SearchTerm,
-                        filter.FilterType == FilterType.OrderedWebSearch),
-                _ => current
-            }).Where(lambda);
+        var query = source.Where(lambda);
+
+        foreach (var filter in filterArray)
+        {
+            if (filter.FilterType is not (FilterType.OrderedWebSearch or FilterType.DescendingOrderedWebSearch))
+                continue;
+
+            var isAscending = filter.FilterType == FilterType.OrderedWebSearch;
+            query = typeof(IOrderedQueryable<T>).IsAssignableFrom(query.Expression.Type)
+                ? ((IOrderedQueryable<T>)query).ThenRankSort(filter.Column, filter.SearchTerm, isAscending)
+                : query.RankSort(filter.Column, filter.SearchTerm, isAscending);
+        }
+
+        return query;
     }
 
     public static IOrderedQueryable<T> Sort<T>(this IQueryable<T> source, string propertyName,
