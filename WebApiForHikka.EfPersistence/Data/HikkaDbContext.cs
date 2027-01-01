@@ -114,19 +114,22 @@ public class HikkaDbContext(DbContextOptions<HikkaDbContext> options)
             {
                 Id = Guid.Parse("2ae998d7-d8b1-4616-a0b3-60d29eca6c90"),
                 Name = UserStringConstants.AdminRole,
-                NormalizedName = UserStringConstants.AdminRole.ToUpper()
+                NormalizedName = UserStringConstants.AdminRole.ToUpper(),
+                ConcurrencyStamp = null
             },
             new IdentityRole<Guid>
             {
                 Id = Guid.Parse("b1e76313-b130-44f8-ae76-6aff097064aa"),
                 Name = UserStringConstants.UserRole,
-                NormalizedName = UserStringConstants.UserRole.ToUpper()
+                NormalizedName = UserStringConstants.UserRole.ToUpper(),
+                ConcurrencyStamp = null
             },
             new IdentityRole<Guid>
             {
                 Id = Guid.Parse("5bf717f2-e546-417f-b33a-40eab3eafc96"),
                 Name = UserStringConstants.BannedRole,
-                NormalizedName = UserStringConstants.BannedRole.ToUpper()
+                NormalizedName = UserStringConstants.BannedRole.ToUpper(),
+                ConcurrencyStamp = null
             }
         );
 

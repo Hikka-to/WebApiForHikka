@@ -15,14 +15,18 @@ public static class PersistenceExtensions
         var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
         var modelsAssembly = typeof(IModel).Assembly;
         var enumTypes = modelsAssembly.GetTypes().Where(t =>
-            (t.Namespace?.Contains("Enums") ?? false) && t.IsEnum);
+            (t.Namespace?.Contains("Enums") ?? false) && t.IsEnum).ToList();
         foreach (var enumType in enumTypes)
             dataSourceBuilder.MapEnum(enumType);
         var dataSource = dataSourceBuilder.Build();
         services.AddDbContext<HikkaDbContext>(options =>
         {
             options
-                .UseNpgsql(dataSource)
+                .UseNpgsql(dataSource, npgsqlOptions =>
+                {
+                    foreach (var enumType in enumTypes)
+                        npgsqlOptions.MapEnum(enumType);
+                })
                 .UseLazyLoadingProxies();
         });
     }

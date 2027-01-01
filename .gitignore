@@ -440,6 +440,7 @@ fabric.properties
 
 # My ignorence
 *.json
+!global.json
 /WebApiForHikka/appsettings.json
 
 /WebApiForHikka/images
