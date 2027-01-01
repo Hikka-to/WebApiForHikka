@@ -11,19 +11,12 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Remove="Repository\WithoutSeoAddition\Seasons\**" />
-        <EmbeddedResource Remove="Repository\WithoutSeoAddition\Seasons\**" />
-        <None Remove="Repository\WithoutSeoAddition\Seasons\**" />
-    </ItemGroup>
-
-    <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="AutoMapper" Version="13.0.1" />
         <PackageReference Include="coverlet.collector" Version="10.1.1">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="FakeItEasy" Version="8.3.0" />
         <PackageReference Include="Faker.Net" Version="2.0.163" />
         <PackageReference Include="FluentAssertions" Version="6.12.2" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />

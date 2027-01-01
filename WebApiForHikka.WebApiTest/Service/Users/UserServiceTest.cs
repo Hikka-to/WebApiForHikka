@@ -81,11 +81,14 @@ public class UserServiceTest : SharedTest
         await userService.RegisterUserAsync(testUser, PlaintextPassword, CancellationToken);
 
         // Act
+        var regularAuth =
+            await userService.AuthenticateUserAsync(testUser.Email, PlaintextPassword, CancellationToken);
         var result =
             await userService.AuthenticateUserWithAdminRoleAsync(testUser.Email, PlaintextPassword,
                 CancellationToken);
 
         // Assert
+        regularAuth.Should().NotBeNull();
         result.Should().BeNull();
     }
 

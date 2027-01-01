@@ -247,6 +247,7 @@ public class AnimeControllerTest : CrudControllerBaseWithSeoAddition<
         updateDto.Dubs = [dub.Id];
         updateDto.Countries = [country.Id];
         updateDto.SimilarAnimes = [anime.Id];
+        updateDto.Charaters = [character.Id];
     }
 
     protected override CreateAnimeDto GetCreateDtoSample()
@@ -297,7 +298,10 @@ public class AnimeControllerTest : CrudControllerBaseWithSeoAddition<
 
         var returnPageDto = result?.Value as ReturnPageDto<GetLightAnimeDto>;
 
+        returnPageDto.Should().NotBeNull();
         returnPageDto.Should().BeOfType<ReturnPageDto<GetLightAnimeDto>>();
+        returnPageDto!.Total.Should().BeGreaterOrEqualTo(10);
+        returnPageDto.Models.Should().NotBeEmpty();
     }
 
     [Fact]
