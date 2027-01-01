@@ -75,6 +75,8 @@ public class MappingProfiles : Profile
             c => c.UserSetting,
             op => op.MapFrom(v => v.UserSetting));
 
+        CreateMap<User, GetPublicUserDto>();
+
         CreateMap<User, UpdateUserDto>();
 
         CreateMap<UpdateUserDto, User>();

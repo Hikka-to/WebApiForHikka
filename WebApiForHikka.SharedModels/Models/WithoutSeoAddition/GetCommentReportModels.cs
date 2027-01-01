@@ -56,7 +56,7 @@ public class GetCommentReportModels
         return new GetCommentReportDto
         {
             Comment = GetCommentModels.GetGetDtoSample(),
-            User = GetUserModels.GetGetDtoSample(),
+            User = GetUserModels.GetPublicGetDtoSample(),
             CommentReportType = GetCommentReportTypeModels.GetGetDtoSample(),
             Body = Lorem.GetFirstWord(),
             Id = Guid.NewGuid()

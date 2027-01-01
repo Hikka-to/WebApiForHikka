@@ -40,7 +40,7 @@ public class GetReviewLikeModels
         return new GetReviewLikeDto
         {
             Review = GetReviewModels.GetGetDtoSample(),
-            User = GetUserModels.GetGetDtoSample(),
+            User = GetUserModels.GetPublicGetDtoSample(),
             IsLiked = true
         };
     }

@@ -112,11 +112,12 @@ public class CharacterController(
     public override async Task<IActionResult> Put([FromForm] UpdateCharacterDto dto,
         CancellationToken cancellationToken)
     {
+        var existingEntity = await CrudService.GetAsync(dto.Id, cancellationToken);
         var errorEndPoint = ValidateRequestForUpdateWithSeoAddtionEndPoint(
             new ThingsToValidateWithSeoAdditionForUpdate
             {
                 UpdateDto = dto,
-                IdForSeoAddition = dto.SeoAddition.Id
+                IdForSeoAddition = existingEntity?.SeoAddition.Id ?? Guid.Empty
             });
         if (errorEndPoint.IsError) return errorEndPoint.GetError();
 
@@ -128,11 +129,8 @@ public class CharacterController(
         model.SeoAddition =
             (await SeoAdditionService.GetAsync(seoAdditionModel.Id, cancellationToken))!;
 
-        var character = await CrudService.GetAsync(dto.Id, cancellationToken);
-
-
-        fileHelper.OverrideFileImage(dto.Image, character!.ImagePath);
-        model.ImagePath = character.ImagePath;
+        fileHelper.OverrideFileImage(dto.Image, existingEntity!.ImagePath);
+        model.ImagePath = existingEntity.ImagePath;
 
         await CrudService.UpdateAsync(model, cancellationToken);
 

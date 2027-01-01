@@ -103,6 +103,20 @@ public class GetUserModels
         };
     }
 
+    public static GetPublicUserDto GetPublicGetDtoSample()
+    {
+        return new GetPublicUserDto
+        {
+            Id = Guid.NewGuid(),
+            UserName = "bob_wilson",
+            Name = "Bob Wilson",
+            AvatarUrl = "https://example.com/avatars/bobwilson.jpg",
+            BackdropUrl = "https://example.com/backdrops/bobwilson_backdrop.jpg",
+            StatusText = "Exploring the world 🌍",
+            StatusIcon = "🚀"
+        };
+    }
+
     public static UpdateUserDto GetUpdateDtoSample()
     {
         return new UpdateUserDto

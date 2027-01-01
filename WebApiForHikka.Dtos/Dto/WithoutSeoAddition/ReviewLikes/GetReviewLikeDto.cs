@@ -10,7 +10,7 @@ public class GetReviewLikeDto : ModelDto
 {
     public required GetReviewDto Review { get; set; }
 
-    public required GetUserDto User { get; set; }
+    public required GetPublicUserDto User { get; set; }
 
     public required bool IsLiked { get; set; }
 }

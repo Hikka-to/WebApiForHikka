@@ -8,7 +8,7 @@ namespace WebApiForHikka.Dtos.Dto.Relation.WatchUserHistories;
 [ExportTsInterface]
 public class GetUserWatchHistoryDto : ModelDto
 {
-    public required GetUserDto User { get; set; }
+    public required GetPublicUserDto User { get; set; }
     public required GetEpisodeDto Episode { get; set; }
 
     public required int ProgressTime { get; set; }

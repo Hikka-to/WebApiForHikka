@@ -53,7 +53,7 @@ public class GetUserAnimeListModels
             UserAnimeListType = GetUserAnimeListTypeModels.GetGetDtoSample(),
             IsFavorite = false,
 
-            User = GetUserModels.GetGetDtoSample(),
+            User = GetUserModels.GetPublicGetDtoSample(),
             Anime = GetAnimeModels.GetGetDtoSample()
         };
     }
