@@ -22,4 +22,8 @@
         <ProjectReference Include="..\WebApiForHikka.Application\WebApiForHikka.Application.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="WebApiForHikka.Test" />
+    </ItemGroup>
+
 </Project>

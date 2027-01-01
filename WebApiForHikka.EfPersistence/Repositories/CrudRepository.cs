@@ -1,6 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Collections;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
 using WebApiForHikka.Application.Shared;
+using WebApiForHikka.Constants.Shared;
 using WebApiForHikka.Domain;
 using WebApiForHikka.EfPersistence.Data;
 using WebApiForHikka.EfPersistence.Extensions;
@@ -60,8 +63,10 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
     public virtual async Task<PaginatedCollection<TModel>> GetAllAsync(FilterPagination dto,
         CancellationToken cancellationToken)
     {
-        var skip = (dto.PageNumber - 1) * dto.PageSize;
-        var take = dto.PageSize;
+        var pageNumber = Math.Max(dto.PageNumber, SharedNumberConstatnts.MinPageNumber);
+        var pageSize = Math.Clamp(dto.PageSize, SharedNumberConstatnts.MinPageSize,
+            SharedNumberConstatnts.MaxPageSize);
+        var skipLong = (long)(pageNumber - 1) * pageSize;
 
         var query = DbContext.Set<TModel>().AsQueryable();
 
@@ -69,10 +74,19 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
             (current, filter) => Filter(current, filter));
         var totalItems = await query.CountAsync(cancellationToken);
 
-        query = dto.Sorts.Aggregate(query,
+        var sorts = dto.Sorts as ICollection<Sort> ?? dto.Sorts.ToArray();
+        query = sorts.Aggregate(query,
             (current, sort) => Sort(current, sort.Column, sort.SortOrder == SortOrder.Asc));
 
-        var models = await query.Skip(skip).Take(take).ToListAsync(cancellationToken);
+        if (sorts.Count == 0)
+            query = typeof(IOrderedQueryable<TModel>).IsAssignableFrom(query.Expression.Type)
+                ? ((IOrderedQueryable<TModel>)query).ThenBy(e => e.Id)
+                : query.OrderBy(e => e.Id);
+
+        if (skipLong >= totalItems)
+            return new PaginatedCollection<TModel>([], totalItems);
+
+        var models = await query.Skip((int)skipLong).Take(pageSize).ToListAsync(cancellationToken);
 
         return new PaginatedCollection<TModel>(models, totalItems);
     }
@@ -122,29 +136,63 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
                         break;
                 }
 
+        var entityClrType = entityEntry.Metadata.ClrType;
         foreach (var navigation in entityEntry.Navigations)
         {
             var modelNavigation = modelEntry.Navigation(navigation.Metadata.Name);
+            if (navigation is CollectionEntry)
+            {
+                if (modelNavigation.CurrentValue is null)
+                    continue;
+
+                if (navigation.Metadata is ISkipNavigation &&
+                    IsEmptyCollection(modelNavigation.CurrentValue))
+                    continue;
+
+                navigation.CurrentValue = modelNavigation.CurrentValue;
+                continue;
+            }
+
             var navigationMetadata = navigation.Metadata as INavigation;
             var foreignKey = navigationMetadata?.ForeignKey.Properties[0];
-            var modelForeignKey =
-                foreignKey != null && foreignKey.DeclaringType.ClrType == entity.GetType()
-                    ? modelEntry.CurrentValues[foreignKey.Name]
-                    : null;
-            var entityForeignKey =
-                foreignKey != null && foreignKey.DeclaringType.ClrType == entity.GetType()
-                    ? entityEntry.CurrentValues[foreignKey.Name]
-                    : null;
+            var isDependentForeignKey =
+                foreignKey != null &&
+                foreignKey.DeclaringType.ClrType.IsAssignableFrom(entityClrType);
+            var modelForeignKey = isDependentForeignKey
+                ? modelEntry.CurrentValues[foreignKey!.Name]
+                : null;
+            var entityForeignKey = isDependentForeignKey
+                ? entityEntry.CurrentValues[foreignKey!.Name]
+                : null;
             switch (modelNavigation.CurrentValue)
             {
                 case null when foreignKey is { IsNullable: false }:
                 case null when modelForeignKey != null &&
-                               modelForeignKey != entityForeignKey:
+                               !Equals(modelForeignKey, entityForeignKey):
                     continue;
                 default:
                     navigation.CurrentValue = modelNavigation.CurrentValue;
                     break;
             }
+        }
+    }
+
+    private static bool IsEmptyCollection(object value)
+    {
+        if (value is ICollection collection)
+            return collection.Count == 0;
+
+        if (value is not IEnumerable enumerable)
+            return false;
+
+        var enumerator = enumerable.GetEnumerator();
+        try
+        {
+            return !enumerator.MoveNext();
+        }
+        finally
+        {
+            (enumerator as IDisposable)?.Dispose();
         }
     }
 
