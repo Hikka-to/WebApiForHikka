@@ -12,7 +12,7 @@ public class Episode : Commentable, IModelWithSeoAddition
     [StringLength(EpisodeNumberConstants.NameLenght)]
     public required string Name { get; set; }
 
-    [Range(0, double.PositiveInfinity)] public required int Duration { get; set; }
+    [Range(0, int.MaxValue)] public required int Duration { get; set; }
 
     public required DateTime AirDate { get; set; }
 

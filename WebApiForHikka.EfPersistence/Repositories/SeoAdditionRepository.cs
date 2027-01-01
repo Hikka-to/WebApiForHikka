@@ -9,8 +9,6 @@ public class SeoAdditionRepository(HikkaDbContext dbContext)
 {
     public bool CheckIfTheSeoAdditionExist(Guid id)
     {
-        var user = DbContext.Set<SeoAddition>().FirstOrDefault(u => u.Id == id);
-        if (user == null) return false;
-        return true;
+        return DbContext.Set<SeoAddition>().Any(u => u.Id == id);
     }
 }

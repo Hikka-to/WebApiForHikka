@@ -17,19 +17,14 @@ public abstract class CrudRelationRepository<TModel, TFirstModel, TSecondModel> 
 
     public bool CheckIfModelsWithThisIdsExist(Guid firstId, Guid secondId)
     {
-        var firstEntity = DbContext.Set<TFirstModel>()
-            .FirstOrDefault(e => e.Id == firstId);
-        if (firstEntity == null) return false;
-
-        var secondEntity = DbContext.Set<TSecondModel>()
-            .FirstOrDefault(e => e.Id == secondId);
-        return secondEntity != null;
+        return DbContext.Set<TFirstModel>().Any(e => e.Id == firstId) &&
+               DbContext.Set<TSecondModel>().Any(e => e.Id == secondId);
     }
 
     public virtual async Task DeleteAsync(Guid firstId, Guid secondId, CancellationToken cancellationToken)
     {
         var entity = await DbContext.Set<TModel>()
-            .FirstOrDefaultAsync(e => e.FirstId == firstId && e.SecondId == secondId);
+            .FirstOrDefaultAsync(e => e.FirstId == firstId && e.SecondId == secondId, cancellationToken);
 
         if (entity is null)
             return;
@@ -45,6 +40,7 @@ public abstract class CrudRelationRepository<TModel, TFirstModel, TSecondModel> 
 
     public async Task<TModel?> GetAsync(Guid firstId, Guid secondId, CancellationToken cancellationToken)
     {
-        return await DbContext.Set<TModel>().FirstOrDefaultAsync(e => e.FirstId == firstId && e.SecondId == secondId);
+        return await DbContext.Set<TModel>()
+            .FirstOrDefaultAsync(e => e.FirstId == firstId && e.SecondId == secondId, cancellationToken);
     }
 }

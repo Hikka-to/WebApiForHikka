@@ -99,6 +99,9 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
     public virtual async Task<ICollection<TModel?>> GetAllModelsByIdsAsync(List<Guid> ids,
         CancellationToken cancellationToken)
     {
+        if (ids.Count == 0)
+            return [];
+
         return (await DbContext.Set<TModel>().Where(m => ids.Contains(m.Id))
             .ToListAsync(cancellationToken))!;
     }
