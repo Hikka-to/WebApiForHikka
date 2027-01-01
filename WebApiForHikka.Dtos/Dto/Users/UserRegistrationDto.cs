@@ -23,8 +23,4 @@ public class UserRegistrationDto
     [RegularExpression(UserStringConstants.SimplePasswordRegExpression,
         ErrorMessage = UserStringConstants.SimplePasswordErrorMessage)]
     public required string Password { get; set; }
-
-    [Required]
-    [RoleValidation(ErrorMessage = UserStringConstants.RoleDoesntExist)]
-    public required string Role { get; set; }
 }

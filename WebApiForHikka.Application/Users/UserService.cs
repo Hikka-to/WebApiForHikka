@@ -26,9 +26,9 @@ public class UserService(IUserRepository repository, IFileHelper fileHelper)
         return user;
     }
 
-    public async Task<Guid?> RegisterUserAsync(User user, CancellationToken cancellationToken)
+    public async Task<Guid?> RegisterUserAsync(User user, string password, CancellationToken cancellationToken)
     {
-        return await Repository.AddAsync(user, cancellationToken);
+        return await Repository.RegisterAsync(user, password, cancellationToken);
     }
 
     public async Task<bool> CheckIfUserWithTheEmailIsAlreadyExistAsync(string email,

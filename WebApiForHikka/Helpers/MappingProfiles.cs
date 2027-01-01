@@ -73,7 +73,11 @@ public class MappingProfiles : Profile
         //User
         CreateMap<User, GetUserDto>().ForMember(
             c => c.UserSetting,
-            op => op.MapFrom(v => v.UserSetting));
+            op => op.MapFrom(v => v.UserSetting)).ForMember(
+            c => c.AvatarUrl,
+            op => op.MapFrom(v => v.AvatarPath)).ForMember(
+            c => c.BackdropUrl,
+            op => op.MapFrom(v => v.BackdropPath));
 
         CreateMap<User, UpdateUserDto>();
 

@@ -5,7 +5,7 @@ namespace WebApiForHikka.Application.Users;
 
 public interface IUserService : ICrudService<User>
 {
-    public Task<Guid?> RegisterUserAsync(User user, CancellationToken cancellationToken);
+    public Task<Guid?> RegisterUserAsync(User user, string password, CancellationToken cancellationToken);
     public Task<User?> AuthenticateUserAsync(string email, string password, CancellationToken cancellationToken);
 
     public Task<User?> AuthenticateUserWithAdminRoleAsync(string email, string password,
