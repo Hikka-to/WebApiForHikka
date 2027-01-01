@@ -595,6 +595,8 @@ namespace WebApiForHikka.EfPersistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Slug");
+
                     b.ToTable("SeoAdditions");
                 });
 
@@ -1281,9 +1283,10 @@ namespace WebApiForHikka.EfPersistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CommentId");
-
                     b.HasIndex("UserId");
+
+                    b.HasIndex("CommentId", "UserId")
+                        .IsUnique();
 
                     b.ToTable("CommentLikes");
                 });
@@ -1540,9 +1543,10 @@ namespace WebApiForHikka.EfPersistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ReviewId");
-
                     b.HasIndex("UserId");
+
+                    b.HasIndex("ReviewId", "UserId")
+                        .IsUnique();
 
                     b.ToTable("ReviewLikes");
                 });

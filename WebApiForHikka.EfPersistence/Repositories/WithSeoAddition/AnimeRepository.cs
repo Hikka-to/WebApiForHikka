@@ -9,11 +9,19 @@ public class AnimeRepository(HikkaDbContext dbContext) : CrudRepository<Anime>(d
 {
     public string? GetPosterPath(Guid animeId)
     {
-        return DbContext.Set<Anime>().FirstOrDefault(i => i.Id == animeId)?.PosterPath;
+        return DbContext.Set<Anime>()
+            .AsNoTracking()
+            .Where(i => i.Id == animeId)
+            .Select(i => i.PosterPath)
+            .FirstOrDefault();
     }
 
     public async Task<string?> GetPosterPathAsync(Guid animeId)
     {
-        return (await DbContext.Set<Anime>().FirstOrDefaultAsync(i => i.Id == animeId))?.PosterPath;
+        return await DbContext.Set<Anime>()
+            .AsNoTracking()
+            .Where(i => i.Id == animeId)
+            .Select(i => i.PosterPath)
+            .FirstOrDefaultAsync();
     }
 }

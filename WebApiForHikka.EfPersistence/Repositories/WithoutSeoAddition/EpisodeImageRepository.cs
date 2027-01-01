@@ -20,6 +20,10 @@ public class EpisodeImageRepository(HikkaDbContext dbContext)
 
     public async Task<string?> GetImagePath(Guid id)
     {
-        return (await DbContext.Set<EpisodeImage>().FirstOrDefaultAsync(i => i.Id == id))?.Path;
+        return await DbContext.Set<EpisodeImage>()
+            .AsNoTracking()
+            .Where(i => i.Id == id)
+            .Select(i => i.Path)
+            .FirstOrDefaultAsync();
     }
 }

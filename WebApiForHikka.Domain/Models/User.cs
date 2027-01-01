@@ -5,7 +5,7 @@ using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 
 namespace WebApiForHikka.Domain.Models;
 
-public class User : IdentityUser<Guid>, IModel, ICloneable
+public class User : IdentityUser<Guid>, IModel
 {
     [Required]
     public override required string Email
@@ -50,14 +50,4 @@ public class User : IdentityUser<Guid>, IModel, ICloneable
     public required DateTime CreatedAt { get; set; }
 
     public virtual ICollection<IdentityRole<Guid>> Roles { get; set; } = [];
-
-    object ICloneable.Clone()
-    {
-        return Clone();
-    }
-
-    public User Clone()
-    {
-        return (User)MemberwiseClone();
-    }
 }

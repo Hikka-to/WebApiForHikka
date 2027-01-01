@@ -79,10 +79,5 @@ public class Anime : Commentable, IModelWithSeoAddition
     public required DateTime UpdatedAt { get; set; }
     public required DateTime CreatedAt { get; set; }
 
-
-    public string TagsString => string.Join(", ", Tags.Select(t => t.Name));
-    public string CountriesString => string.Join(", ", Countries.Select(t => t.Name));
-    public string DubsString => string.Join(", ", Dubs.Select(t => t.Name));
-
     public virtual required SeoAddition SeoAddition { get; set; }
 }
