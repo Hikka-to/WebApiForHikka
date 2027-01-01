@@ -349,8 +349,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
 
                     b.HasIndex("SecondId");
 
-                    b.HasIndex("FirstId", "SecondId")
-                        .IsUnique();
+                    b.HasIndex("FirstId", "SecondId");
 
                     b.ToTable("Notifications");
                 });
@@ -1782,6 +1781,8 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.HasIndex("AnimeId");
+
                     b.HasIndex("SeoAdditionId");
 
                     b.ToTable("Episodes");
@@ -1972,7 +1973,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.HasOne("WebApiForHikka.Domain.Models.WithoutSeoAddition.Resource", "Resource")
                         .WithMany()
                         .HasForeignKey("ResourceId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Anime", "Second")
@@ -1999,7 +2000,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.HasOne("WebApiForHikka.Domain.Models.WithoutSeoAddition.RelatedType", "RelatedType")
                         .WithMany()
                         .HasForeignKey("RelatedTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.WithoutSeoAddition.AnimeGroup", "Second")
@@ -2108,7 +2109,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.HasOne("WebApiForHikka.Domain.Models.WithoutSeoAddition.UserAnimeListType", "UserAnimeListType")
                         .WithMany()
                         .HasForeignKey("UserAnimeListTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("First");
@@ -2236,19 +2237,19 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Format", "Format")
                         .WithMany()
                         .HasForeignKey("FormatId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Language", "Language")
                         .WithMany()
                         .HasForeignKey("LanguageId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.WithoutSeoAddition.Mediaplayer", "Mediaplayer")
                         .WithMany()
                         .HasForeignKey("MediaplayerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.SeoAddition", "SeoAddition")
@@ -2367,7 +2368,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.HasOne("WebApiForHikka.Domain.Models.WithoutSeoAddition.AnimeVideoKind", "AnimeVideoKind")
                         .WithMany()
                         .HasForeignKey("AnimeVideoKindId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("AnimeVideoKind");
@@ -2403,7 +2404,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.HasOne("WebApiForHikka.Domain.Models.WithoutSeoAddition.CommentReportType", "CommentReportType")
                         .WithMany()
                         .HasForeignKey("CommentReportTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.User", "User")
@@ -2512,19 +2513,19 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Kind", "Kind")
                         .WithMany()
                         .HasForeignKey("KindId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.RestrictedRating", "RestrictedRating")
                         .WithMany()
                         .HasForeignKey("RestrictedRatingId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.SeoAddition", "SeoAddition")
@@ -2536,13 +2537,13 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Source", "Source")
                         .WithMany()
                         .HasForeignKey("SourceId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Status", "Status")
                         .WithMany()
                         .HasForeignKey("StatusId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Kind");
@@ -2560,6 +2561,12 @@ namespace WebApiForHikka.EfPersistence.Migrations
 
             modelBuilder.Entity("WebApiForHikka.Domain.Models.WithSeoAddition.Episode", b =>
                 {
+                    b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Anime", null)
+                        .WithMany()
+                        .HasForeignKey("AnimeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("WebApiForHikka.Domain.Models.Commentable", null)
                         .WithOne()
                         .HasForeignKey("WebApiForHikka.Domain.Models.WithSeoAddition.Episode", "Id")
