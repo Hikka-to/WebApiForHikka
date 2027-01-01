@@ -1,13 +1,12 @@
 ﻿using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using WebApiForHikka.Constants.Models.WithSeoAddition.Episodes;
 
 namespace WebApiForHikka.Domain.Models.WithSeoAddition;
 
 public class Episode : Commentable, IModelWithSeoAddition
 {
-    [ForeignKey(nameof(Anime))] public Guid AnimeId { get; set; }
+    public Guid AnimeId { get; set; }
 
 
     [StringLength(EpisodeNumberConstants.NameLenght)]

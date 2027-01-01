@@ -188,6 +188,45 @@ public class HikkaDbContext(DbContextOptions<HikkaDbContext> options)
                     .WithMany(e => e.Characters)
                     .UsingEntity<AnimeCharacter>();
 
+        // Episode
+        modelBuilder.Entity<Episode>()
+            .HasOne<Anime>()
+            .WithMany()
+            .HasForeignKey(e => e.AnimeId)
+            .OnDelete(DeleteBehavior.Cascade);
 
+        modelBuilder.Entity<Episode>()
+            .HasIndex(e => e.AnimeId);
+
+        // Notification
+        modelBuilder.Entity<Notification>()
+            .HasIndex(n => new { n.FirstId, n.SecondId })
+            .IsUnique(false);
+
+        // Prevent destructive cascading deletes from lookup/reference tables
+        HashSet<Type> lookupEntityTypes =
+        [
+            typeof(Kind),
+            typeof(Status),
+            typeof(Period),
+            typeof(Source),
+            typeof(RestrictedRating),
+            typeof(Format),
+            typeof(Language),
+            typeof(Mediaplayer),
+            typeof(RelatedType),
+            typeof(CommentReportType),
+            typeof(UserAnimeListType),
+            typeof(AnimeVideoKind),
+            typeof(Provider),
+            typeof(Resource)
+        ];
+
+        foreach (var foreignKey in modelBuilder.Model.GetEntityTypes()
+                     .SelectMany(e => e.GetForeignKeys())
+                     .Where(fk => lookupEntityTypes.Contains(fk.PrincipalEntityType.ClrType)))
+        {
+            foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
+        }
     }
 }
