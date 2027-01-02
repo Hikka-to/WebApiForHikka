@@ -13,10 +13,13 @@ using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Dtos.Dto.SharedDtos;
 using WebApiForHikka.Dtos.Dto.Users;
 using WebApiForHikka.Dtos.ResponseDto;
+using WebApiForHikka.EfPersistence.Data;
+using WebApiForHikka.SharedFunction.Filtering;
 using WebApiForHikka.SharedFunction.Helpers.FileHelper;
 using WebApiForHikka.SharedFunction.Helpers.LinkFactory;
 using WebApiForHikka.SharedFunction.JwtTokenFactories;
 using WebApiForHikka.WebApi.Shared;
+using WebApiForHikka.WebApi.Shared.ErrorEndPoints;
 
 namespace WebApiForHikka.WebApi.Controllers;
 
@@ -103,6 +106,7 @@ public class UserController(
         CancellationToken cancellationToken)
     {
         var errorEndPoint = ValidateRequest(new ThingsToValidateBase());
+        CheckIfColumnsAreInModel(paginationDto, errorEndPoint);
         if (errorEndPoint.IsError) return errorEndPoint.GetError();
 
         var filterPagination = Mapper.Map<FilterPagination>(paginationDto);
@@ -251,18 +255,69 @@ public class UserController(
     [HttpGet("downloadAvatar/{avatarImageName}")]
     public IActionResult GetAvatarImage([FromRoute] string avatarImageName)
     {
-        var file =
-            fileHelper.GetFile(ControllerStringConstants.AvatarBackdropPath, avatarImageName);
-        return File(file, ControllerStringConstants.JsonImageReturnType, avatarImageName);
+        try
+        {
+            var file =
+                fileHelper.GetFile(ControllerStringConstants.AvatarBackdropPath, avatarImageName);
+            return File(file, ControllerStringConstants.JsonImageReturnType, avatarImageName);
+        }
+        catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException)
+        {
+            return BadRequest("Invalid file name.");
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return NotFound();
+        }
     }
 
     [AllowAnonymous]
     [HttpGet("downloadBackdrop/{backdropImageName}")]
     public IActionResult GetBackdropImage([FromRoute] string backdropImageName)
     {
-        var file =
-            fileHelper.GetFile(ControllerStringConstants.UserBackdropPath, backdropImageName);
-        return File(file, ControllerStringConstants.JsonImageReturnType, backdropImageName);
+        try
+        {
+            var file =
+                fileHelper.GetFile(ControllerStringConstants.UserBackdropPath, backdropImageName);
+            return File(file, ControllerStringConstants.JsonImageReturnType, backdropImageName);
+        }
+        catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException)
+        {
+            return BadRequest("Invalid file name.");
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return NotFound();
+        }
+    }
+
+    private void CheckIfColumnsAreInModel(FilterPaginationDto filterDtos, ErrorEndPoint error)
+    {
+        var dbContext = (HttpContext ?? HttpContextAccessor?.HttpContext)?.RequestServices?.GetService<HikkaDbContext>();
+        var entityType = dbContext?.Model.FindEntityType(typeof(User));
+        if (entityType is null) return;
+
+        foreach (var item in filterDtos.Sorts)
+        {
+            if (!SortColumnSelector.IsColumnValidByReadablePath(entityType, item.Column))
+            {
+                error.BadRequestObjectResult = new BadRequestObjectResult($"Column with this name {item.Column} doesn't exist");
+                return;
+            }
+        }
+
+        foreach (var column in filterDtos.Filters)
+        {
+            foreach (var item in column)
+            {
+                if (!FilterColumnSelector.TryGetColumnByReadablePath(entityType, item.Column, out var filterColumn) ||
+                    !FilterColumnSelector.GetFilterTypes(filterColumn.GetProperty().ClrType).Contains(item.FilterType))
+                {
+                    error.BadRequestObjectResult = new BadRequestObjectResult($"Column with this name {item.Column} doesn't exist");
+                    return;
+                }
+            }
+        }
     }
 
     [AllowAnonymous]

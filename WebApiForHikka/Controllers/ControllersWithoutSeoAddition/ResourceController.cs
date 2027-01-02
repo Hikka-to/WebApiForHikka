@@ -7,7 +7,7 @@ using WebApiForHikka.WebApi.Shared;
 namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class ResourceController(
-    ResourceService crudService,
+    IResourceService crudService,
     IMapper mapper,
     IHttpContextAccessor httpContextAccessor)
     : CrudController<

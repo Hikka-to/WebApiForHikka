@@ -164,7 +164,6 @@ public class EpisodeImageController(
             return NoContent();
 
         await CrudService.DeleteAsync(model.Id, cancellationToken);
-        fileHelper.DeleteFile(model.Path);
         return NoContent();
     }
 

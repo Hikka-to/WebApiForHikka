@@ -67,8 +67,11 @@ public abstract class CrudControllerForModelWithSeoAddition
             return NoContent();
 
 
+        var seoAdditionId = model.SeoAddition?.Id;
+
         await CrudService.DeleteAsync(model.Id, cancellationToken);
-        await SeoAdditionService.DeleteAsync(model.SeoAddition.Id, cancellationToken);
+        if (seoAdditionId.HasValue)
+            await SeoAdditionService.DeleteAsync(seoAdditionId.Value, cancellationToken);
         return NoContent();
     }
 

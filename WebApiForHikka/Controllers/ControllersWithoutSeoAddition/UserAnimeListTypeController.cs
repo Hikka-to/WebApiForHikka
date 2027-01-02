@@ -7,12 +7,12 @@ using WebApiForHikka.WebApi.Shared;
 namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class UserAnimeListTypeController(
-    UserAnimeListTypeService crudService,
+    IUserAnimeListTypeService crudService,
     IMapper mapper,
     IHttpContextAccessor httpContextAccessor
 )
     : CrudController
-    <GetUserAnimeListTypeDto, UpdateUserAnimeListTypeDto, CreateUserAnimeListTypeDto, UserAnimeListTypeService,
+    <GetUserAnimeListTypeDto, UpdateUserAnimeListTypeDto, CreateUserAnimeListTypeDto, IUserAnimeListTypeService,
         UserAnimeListType>(crudService, mapper, httpContextAccessor)
 {
 }

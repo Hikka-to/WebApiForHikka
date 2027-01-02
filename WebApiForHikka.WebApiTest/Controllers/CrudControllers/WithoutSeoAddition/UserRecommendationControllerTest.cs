@@ -1,10 +1,17 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using WebApiForHikka.Application.Users;
+using WebApiForHikka.Application.WithoutSeoAddition.AnimeBackdrops;
 using WebApiForHikka.Application.WithoutSeoAddition.UserRecommendations;
+using WebApiForHikka.Application.WithSeoAddition.Animes;
 using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Dtos.Dto.WithoutSeoAddition.UserRecommendations;
 using WebApiForHikka.Dtos.Shared;
+using WebApiForHikka.EfPersistence.Repositories;
 using WebApiForHikka.EfPersistence.Repositories.WithoutSeoAddition;
+using WebApiForHikka.EfPersistence.Repositories.WithSeoAddition;
+using WebApiForHikka.SharedFunction.Helpers.FileHelper;
 using WebApiForHikka.SharedModels.Models.WithoutSeoAddition;
+using WebApiForHikka.SharedModels.Models.WithSeoAddtion;
 using WebApiForHikka.Test.Controllers.Shared;
 using WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
@@ -30,8 +37,16 @@ public class UserRecommendationControllerTest : CrudControllerBaseTest<
         var roleManager = GetRoleManager(dbContext);
 
         alternativeServices.AddSingleton(dbContext);
+        alternativeServices.AddSingleton(userManager);
+        alternativeServices.AddSingleton<IFileHelper, FileHelper>();
+        alternativeServices.AddSingleton<IUserRepository, UserRepository>();
+        alternativeServices.AddSingleton<IUserService, UserService>();
+        alternativeServices.AddSingleton<IAnimeRepository, AnimeRepository>();
+        alternativeServices.AddSingleton<IAnimeService, AnimeService>();
+        alternativeServices.AddSingleton<IAnimeBackdropRepository, AnimeBackdropRepository>();
+        alternativeServices.AddSingleton<IAnimeBackdropService, AnimeBackdropService>();
         alternativeServices.AddSingleton<IUserRecommendationRepository, UserRecommendationRepository>();
-        alternativeServices.AddSingleton<UserRecommendationService, UserRecommendationService>();
+        alternativeServices.AddSingleton<IUserRecommendationService, UserRecommendationService>();
 
         return new AllServicesInController(new UserRecommendationService(repository),
             userManager,
@@ -49,8 +64,34 @@ public class UserRecommendationControllerTest : CrudControllerBaseTest<
             allServices.CrudService,
             Mapper,
             await GetHttpContextAccessForAdminUser(allServicesInController.UserManager,
-                allServicesInController.RoleManager)
+                allServicesInController.RoleManager),
+            alternativeServices.GetRequiredService<IUserService>(),
+            alternativeServices.GetRequiredService<IAnimeService>()
         );
+    }
+
+    protected override void MutationBeforeDtoCreation(CreateUserRecommendationDto createDto,
+        AllServicesInController allServicesInController, IServiceProvider alternativeServices)
+    {
+        var user = SampleUser;
+        var anime = GetAnimeModels.GetSample();
+        var animeService = alternativeServices.GetRequiredService<IAnimeService>();
+        animeService.CreateAsync(anime, CancellationToken).Wait();
+
+        createDto.UserId = user.Id;
+        createDto.AnimeId = anime.Id;
+    }
+
+    protected override void MutationBeforeDtoUpdate(UpdateUserRecommendationDto updateDto,
+        AllServicesInController allServicesInController, IServiceProvider alternativeServices)
+    {
+        var user = SampleUser;
+        var anime = GetAnimeModels.GetSample();
+        var animeService = alternativeServices.GetRequiredService<IAnimeService>();
+        animeService.CreateAsync(anime, CancellationToken).Wait();
+
+        updateDto.UserId = user.Id;
+        updateDto.AnimeId = anime.Id;
     }
 
     protected override CreateUserRecommendationDto GetCreateDtoSample()

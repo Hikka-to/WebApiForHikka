@@ -1,9 +1,12 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using WebApiForHikka.Application.Relation.AnimeRatings;
 using WebApiForHikka.Application.WithoutSeoAddition.Reviews;
 using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Dtos.Dto.WithoutSeoAddition.Reviews;
 using WebApiForHikka.Dtos.Shared;
+using WebApiForHikka.EfPersistence.Repositories.Relation;
 using WebApiForHikka.EfPersistence.Repositories.WithoutSeoAddition;
+using WebApiForHikka.SharedModels.Models.Relation;
 using WebApiForHikka.SharedModels.Models.WithoutSeoAddition;
 using WebApiForHikka.Test.Controllers.Shared;
 using WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
@@ -31,7 +34,9 @@ public class ReviewControllerTest : CrudControllerBaseTest<
 
         alternativeServices.AddSingleton(dbContext);
         alternativeServices.AddSingleton<IReviewRepository, ReviewRepository>();
-        alternativeServices.AddSingleton<ReviewService, ReviewService>();
+        alternativeServices.AddSingleton<IReviewService, ReviewService>();
+        alternativeServices.AddSingleton<IAnimeRatingRelationRepository, AnimeRatingRelationRepository>();
+        alternativeServices.AddSingleton<IAnimeRatingRelationService, AnimeRatingRelationService>();
 
         return new AllServicesInController(new ReviewService(repository),
             userManager,
@@ -48,8 +53,27 @@ public class ReviewControllerTest : CrudControllerBaseTest<
             allServices.CrudService,
             Mapper,
             await GetHttpContextAccessForAdminUser(allServicesInController.UserManager,
-                allServicesInController.RoleManager)
+                allServicesInController.RoleManager),
+            alternativeServices.GetRequiredService<IAnimeRatingRelationService>()
         );
+    }
+
+    protected override void MutationBeforeDtoCreation(CreateReviewDto createDto,
+        AllServicesInController allServicesInController, IServiceProvider alternativeServices)
+    {
+        var animeRating = GetAnimeRatingModels.GetSample();
+        var animeRatingService = alternativeServices.GetRequiredService<IAnimeRatingRelationService>();
+        animeRatingService.CreateAsync(animeRating, CancellationToken).Wait();
+        createDto.AnimeRatingId = animeRating.Id;
+    }
+
+    protected override void MutationBeforeDtoUpdate(UpdateReviewDto updateDto,
+        AllServicesInController allServicesInController, IServiceProvider alternativeServices)
+    {
+        var animeRating = GetAnimeRatingModels.GetSample();
+        var animeRatingService = alternativeServices.GetRequiredService<IAnimeRatingRelationService>();
+        animeRatingService.CreateAsync(animeRating, CancellationToken).Wait();
+        updateDto.AnimeRatingId = animeRating.Id;
     }
 
     protected override CreateReviewDto GetCreateDtoSample()
