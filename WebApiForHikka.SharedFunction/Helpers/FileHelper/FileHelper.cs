@@ -87,6 +87,16 @@ public class FileHelper : IFileHelper
         return File.ReadAllBytes(filePath);
     }
 
+    public string GetSafeFilePath(string[] path, string fileName)
+    {
+        var filePath = ResolveSafeFilePath(path, fileName);
+
+        if (!File.Exists(filePath))
+            throw new FileNotFoundException("The requested file was not found.", filePath);
+
+        return filePath;
+    }
+
     public void OverrideFileImage(IFormFile file, string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -94,6 +104,21 @@ public class FileHelper : IFileHelper
 
         using var encodedData = EncodeImageToWebp(file);
         WriteEncodedDataAtomically(encodedData, path);
+    }
+
+    public (string FilePath, int Height, int Width, List<int> Colors) OverrideImageWithMetadata(
+        IFormFile file,
+        string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            throw new ArgumentException("Invalid file path.", nameof(path));
+
+        var (encodedData, height, width, colors) = DecodeExtractMetadataAndEncodeWebp(file);
+        using (encodedData)
+        {
+            WriteEncodedDataAtomically(encodedData, path);
+            return (path, height, width, colors);
+        }
     }
 
     public string UploadFileImage(IFormFile file, string[] path)
@@ -109,6 +134,26 @@ public class FileHelper : IFileHelper
         WriteEncodedDataAtomically(encodedData, filePath);
 
         return filePath;
+    }
+
+    public (string FilePath, int Height, int Width, List<int> Colors) UploadImageWithMetadata(
+        IFormFile file,
+        string[] path)
+    {
+        var targetDirectory = ResolveTargetDirectory(path);
+        var (encodedData, height, width, colors) = DecodeExtractMetadataAndEncodeWebp(file);
+        using (encodedData)
+        {
+            Directory.CreateDirectory(targetDirectory);
+
+            var fileNameWithoutExtension = Guid.NewGuid();
+            var webPFileName = $"{fileNameWithoutExtension}.webp";
+            var filePath = Path.Combine(targetDirectory, webPFileName);
+
+            WriteEncodedDataAtomically(encodedData, filePath);
+
+            return (filePath, height, width, colors);
+        }
     }
 
     public string UploadFileImage(IFormFile file, string[] path, string fileName)
@@ -149,6 +194,54 @@ public class FileHelper : IFileHelper
         }
 
         return codec;
+    }
+
+    private static (SKData EncodedData, int Height, int Width, List<int> Colors)
+        DecodeExtractMetadataAndEncodeWebp(IFormFile file)
+    {
+        if (file == null || file.Length == 0)
+            throw new ArgumentException("No file was provided.", nameof(file));
+
+        using var inputStream = file.OpenReadStream();
+        using var codec = CreateValidatedCodec(inputStream);
+        using var skBitmap = SKBitmap.Decode(codec)
+            ?? throw new ArgumentException("Failed to decode image.", nameof(file));
+
+        var width = skBitmap.Width;
+        var height = skBitmap.Height;
+        var colors = ExtractMidpointColors(skBitmap);
+
+        using var image = SKImage.FromBitmap(skBitmap)
+            ?? throw new InvalidOperationException("Failed to create image from decoded bitmap.");
+
+        var encodedData = image.Encode(SKEncodedImageFormat.Webp, WebpQuality)
+            ?? throw new InvalidOperationException("Failed to encode image to WebP format.");
+
+        return (encodedData, height, width, colors);
+    }
+
+    private static List<int> ExtractMidpointColors(SKBitmap bitmap)
+    {
+        var width = bitmap.Width;
+        var height = bitmap.Height;
+
+        var middleLeft = bitmap.GetPixel(0, height / 2);
+        var middleRight = bitmap.GetPixel(width - 1, height / 2);
+        var topMiddle = bitmap.GetPixel(width / 2, 0);
+        var bottomMiddle = bitmap.GetPixel(width / 2, height - 1);
+
+        return
+        [
+            PackRgb(middleLeft),
+            PackRgb(middleRight),
+            PackRgb(topMiddle),
+            PackRgb(bottomMiddle)
+        ];
+    }
+
+    private static int PackRgb(SKColor color)
+    {
+        return (color.Red << 16) | (color.Green << 8) | color.Blue;
     }
 
     private static SKData EncodeImageToWebp(IFormFile file)

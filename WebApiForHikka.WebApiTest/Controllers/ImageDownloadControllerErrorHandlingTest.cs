@@ -45,7 +45,7 @@ public class ImageDownloadControllerErrorHandlingTest
     public void AnimeBackdropController_GetImage_InvalidFile_ReturnsBadRequest(Exception exception)
     {
         var fileHelper = new Mock<IFileHelper>();
-        fileHelper.Setup(f => f.GetFile(It.IsAny<string[]>(), It.IsAny<string>())).Throws(exception);
+        fileHelper.Setup(f => f.GetSafeFilePath(It.IsAny<string[]>(), It.IsAny<string>())).Throws(exception);
 
         var controller = new AnimeBackdropController(
             Mock.Of<IAnimeBackdropService>(),
@@ -66,7 +66,7 @@ public class ImageDownloadControllerErrorHandlingTest
     public void AnimeBackdropController_GetImage_MissingFile_ReturnsNotFound(Exception exception)
     {
         var fileHelper = new Mock<IFileHelper>();
-        fileHelper.Setup(f => f.GetFile(It.IsAny<string[]>(), It.IsAny<string>())).Throws(exception);
+        fileHelper.Setup(f => f.GetSafeFilePath(It.IsAny<string[]>(), It.IsAny<string>())).Throws(exception);
 
         var controller = new AnimeBackdropController(
             Mock.Of<IAnimeBackdropService>(),
