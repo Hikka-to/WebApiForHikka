@@ -79,7 +79,11 @@ public class MappingProfiles : Profile
             c => c.BackdropUrl,
             op => op.MapFrom(v => v.BackdropPath));
 
-        CreateMap<User, GetPublicUserDto>();
+        CreateMap<User, GetPublicUserDto>().ForMember(
+            dest => dest.AvatarUrl,
+            opt => opt.MapFrom(src => src.AvatarPath)).ForMember(
+            dest => dest.BackdropUrl,
+            opt => opt.MapFrom(src => src.BackdropPath));
 
         CreateMap<User, UpdateUserDto>();
 
@@ -352,11 +356,23 @@ op => op.MapFrom(v => v.PosterPath)
 
         //Season
 
-        CreateMap<Season, GetSeasonDto>();
+        CreateMap<Season, GetSeasonDto>().ForMember(
+            c => c.Anime,
+            op => op.MapFrom(v => v.First)).ForMember(
+            c => c.AnimeGroup,
+            op => op.MapFrom(v => v.Second));
 
-        CreateMap<CreateSeasonDto, Season>();
+        CreateMap<CreateSeasonDto, Season>().ForMember(
+            c => c.FirstId,
+            op => op.MapFrom(v => v.AnimeId)).ForMember(
+            c => c.SecondId,
+            op => op.MapFrom(v => v.AnimeGroupId));
 
-        CreateMap<UpdateSeasonDto, Season>();
+        CreateMap<UpdateSeasonDto, Season>().ForMember(
+            c => c.FirstId,
+            op => op.MapFrom(v => v.AnimeId)).ForMember(
+            c => c.SecondId,
+            op => op.MapFrom(v => v.AnimeGroupId));
 
         //Episode
 
@@ -453,9 +469,17 @@ op => op.MapFrom(v => v.PosterPath)
             c => c.Anime,
             op => op.MapFrom(v => v.Second));
 
-        CreateMap<CreateUserAnimeListDto, UserAnimeList>();
+        CreateMap<CreateUserAnimeListDto, UserAnimeList>().ForMember(
+            c => c.FirstId,
+            op => op.MapFrom(v => v.UserId)).ForMember(
+            c => c.SecondId,
+            op => op.MapFrom(v => v.AnimeId));
 
-        CreateMap<UpdateUserAnimeListDto, UserAnimeList>();
+        CreateMap<UpdateUserAnimeListDto, UserAnimeList>().ForMember(
+            c => c.FirstId,
+            op => op.MapFrom(v => v.UserId)).ForMember(
+            c => c.SecondId,
+            op => op.MapFrom(v => v.AnimeId));
 
         // AnimeRating
 
@@ -547,19 +571,45 @@ op => op.MapFrom(v => v.PosterPath)
 
         //UserWatchHistory
 
-        CreateMap<UserWatchHistory, GetUserWatchHistoryDto>();
+        CreateMap<UserWatchHistory, GetUserWatchHistoryDto>().ForMember(
+            c => c.User,
+            op => op.MapFrom(v => v.First)).ForMember(
+            c => c.Episode,
+            op => op.MapFrom(v => v.Second));
 
-        CreateMap<CreateUserWatchHistoryDto, UserWatchHistory>();
+        CreateMap<CreateUserWatchHistoryDto, UserWatchHistory>().ForMember(
+            c => c.FirstId,
+            op => op.MapFrom(v => v.UserId)).ForMember(
+            c => c.SecondId,
+            op => op.MapFrom(v => v.EpisodeId));
 
-        CreateMap<UpdateUserWatchHistoryDto, UserWatchHistory>();
+        CreateMap<UpdateUserWatchHistoryDto, UserWatchHistory>().ForMember(
+            c => c.FirstId,
+            op => op.MapFrom(v => v.UserId)).ForMember(
+            c => c.SecondId,
+            op => op.MapFrom(v => v.EpisodeId));
 
         //Notifications
 
-        CreateMap<Notification, GetNotificationDto>();
+        CreateMap<Notification, GetNotificationDto>().ForMember(
+            c => c.UserId,
+            op => op.MapFrom(v => v.FirstId)).ForMember(
+            c => c.AnimeId,
+            op => op.MapFrom(v => v.SecondId)).ForMember(
+            c => c.ResourceId,
+            op => op.MapFrom(v => v.Resource.Id));
 
-        CreateMap<CreateNotificationDto, Notification>();
+        CreateMap<CreateNotificationDto, Notification>().ForMember(
+            c => c.FirstId,
+            op => op.MapFrom(v => v.UserId)).ForMember(
+            c => c.SecondId,
+            op => op.MapFrom(v => v.AnimeId));
 
-        CreateMap<UpdateNotificationDto, Notification>();
+        CreateMap<UpdateNotificationDto, Notification>().ForMember(
+            c => c.FirstId,
+            op => op.MapFrom(v => v.UserId)).ForMember(
+            c => c.SecondId,
+            op => op.MapFrom(v => v.AnimeId));
 
 
         //SearchHistories

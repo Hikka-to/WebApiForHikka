@@ -6,7 +6,7 @@ namespace WebApiForHikka.Domain.Models.Relation;
 
 public class AnimeRating : RelationModel<User, Anime>
 {
-    public required Guid RewiewId { get; set; }
+    public Guid? ReviewId { get; set; }
 
     [Range(0, AnimeRatingNumberConstants.MaxRating)]
     public required int Number { get; set; }

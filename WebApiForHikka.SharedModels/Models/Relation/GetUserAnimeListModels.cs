@@ -41,6 +41,8 @@ public class GetUserAnimeListModels
     {
         return new CreateUserAnimeListDto
         {
+            UserId = Guid.NewGuid(),
+            AnimeId = Guid.NewGuid(),
             IsFavorite = false,
             UserAnimeListTypeId = Guid.NewGuid()
         };
@@ -64,6 +66,7 @@ public class GetUserAnimeListModels
         {
             UserId = Guid.NewGuid(),
             AnimeId = Guid.NewGuid(),
+            UserAnimeListTypeId = Guid.NewGuid(),
 
             IsFavorite = false,
 

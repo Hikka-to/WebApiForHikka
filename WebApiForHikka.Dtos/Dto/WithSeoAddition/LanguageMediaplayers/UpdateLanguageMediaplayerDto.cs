@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using TypeGen.Core.TypeAnnotations;
+using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Domain.Models.WithSeoAddition;
 using WebApiForHikka.Dtos.MyOwnValidationAttribute;
 using WebApiForHikka.Dtos.Shared;
@@ -10,7 +11,7 @@ namespace WebApiForHikka.Dtos.Dto.WithSeoAddition.LanguageMediaplayers;
 [ExportTsInterface]
 public class UpdateLanguageMediaplayerDto : UpdateDtoWithSeoAddition
 {
-    [EntityValidation<LanguageMediaplayer>]
+    [EntityValidation<Mediaplayer>]
     public required Guid MediaplayerId { get; set; }
 
     [EntityValidation<Language>] public required Guid LanguageId { get; set; }

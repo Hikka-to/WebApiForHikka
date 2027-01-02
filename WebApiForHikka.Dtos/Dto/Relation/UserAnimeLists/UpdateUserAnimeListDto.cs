@@ -2,6 +2,7 @@
 using TypeGen.Core.TypeAnnotations;
 using WebApiForHikka.Domain.Models;
 using WebApiForHikka.Domain.Models.Relation;
+using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Domain.Models.WithSeoAddition;
 using WebApiForHikka.Dtos.MyOwnValidationAttribute;
 using WebApiForHikka.Dtos.Shared;
@@ -16,6 +17,7 @@ public class UpdateUserAnimeListDto : ModelDto
 
     [EntityValidation<Anime>] public required Guid AnimeId { get; set; }
 
+    [EntityValidation<UserAnimeListType>] public required Guid UserAnimeListTypeId { get; set; }
 
     public required bool IsFavorite { get; set; }
 }
