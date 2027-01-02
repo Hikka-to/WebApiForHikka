@@ -32,9 +32,14 @@ public static class PersistenceExtensions
         });
     }
 
-    public static void InitMigration(this IApplicationBuilder app)
+    public static void InitMigration(this WebApplication app)
     {
-        using var scope = app.ApplicationServices.CreateScope();
+        var shouldAutoMigrate = app.Environment.IsDevelopment() ||
+                                app.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup");
+        if (!shouldAutoMigrate)
+            return;
+
+        using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
         var context = services.GetRequiredService<HikkaDbContext>();
         context.Database.Migrate();

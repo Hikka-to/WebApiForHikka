@@ -7,14 +7,15 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
       - ASPNETCORE_HTTP_PORTS=8080
-      - ASPNETCORE_HTTP_PORTS=8081
+      - ConnectionStrings__DefaultConnection=${ConnectionStrings__DefaultConnection:-Host=db;Port=5432;Database=hikka;Username=postgres;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}}
+      - Jwt__Key=${Jwt__Key:?Set Jwt__Key in .env}
     ports:
       - "8080:8080"
-      - "8081:8081"
     networks:
       - dotnetcorepromgrafana
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   prometheus:
     image: prom/prometheus:v2.55.1
@@ -36,19 +37,29 @@ services:
       - "3000:3000"
     networks:
       - dotnetcorepromgrafana
-        
+
   db:
     container_name: db-for-hikka
     image: postgres:17
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: hikka
     ports:
-        - "5432:5432"
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hikka"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     networks:
       - dotnetcorepromgrafana
-      
+
 ### put all the networks here
 networks:
   dotnetcorepromgrafana:
+
+volumes:
+  pgdata:
