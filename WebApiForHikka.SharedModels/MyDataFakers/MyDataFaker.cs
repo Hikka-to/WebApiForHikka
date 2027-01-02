@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 
 namespace WebApiForHikka.SharedModels.MyDataFakers;
 
@@ -11,10 +10,10 @@ public static class MyDataFaker
 
     public static IFormFile GetFakeImage()
     {
-        using var image = new Image<Rgba32>(100, 100);
-        using var ms = new MemoryStream();
-        image.SaveAsJpeg(ms);
-        var byteArray = ms.ToArray();
+        using var bitmap = new SKBitmap(100, 100);
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, 90);
+        var byteArray = data.ToArray();
 
         var stream = new MemoryStream(byteArray);
         return new FormFile(stream, 0, byteArray.Length, "file", "fake_image.jpg")

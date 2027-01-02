@@ -6,17 +6,18 @@ using Microsoft.AspNetCore.Mvc;
 using TypeGen.Core.SpecGeneration;
 using TypeGen.Core.SpecGeneration.Builders;
 using TypeGen.Core.TypeAnnotations;
+using WebApiForHikka.Dtos.Shared;
 using WebApiForHikka.SharedFunction.Extensions;
 using Zu.TypeScript;
 using Zu.TypeScript.TsTypes;
 using Type = System.Type;
 
-namespace WebApiForHikka.Dtos;
+namespace WebApiForHikka.TsGen;
 
 public class DtoTsGenerationSpec : GenerationSpec
 {
     private const string OutputDir = "./../HikkaTsDtos";
-    private static readonly Assembly Assembly = typeof(DtoTsGenerationSpec).Assembly;
+    private static readonly Assembly Assembly = typeof(ModelDto).Assembly;
 
     public DtoTsGenerationSpec()
     {
