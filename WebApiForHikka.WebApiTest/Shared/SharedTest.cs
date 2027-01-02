@@ -39,7 +39,7 @@ public class SharedTest
         idOptions.Password.RequireLowercase = false;
         idOptions.Password.RequireUppercase = false;
         idOptions.Password.RequireNonAlphanumeric = false;
-        idOptions.Password.RequiredLength = 2;
+        idOptions.Password.RequiredLength = 8;
 
         options.Setup(o => o.Value).Returns(idOptions);
         var userValidators = new List<IUserValidator<User>>();

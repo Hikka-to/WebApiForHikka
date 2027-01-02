@@ -23,13 +23,21 @@ public class JwtTokenFactory(
             throw new InvalidOperationException(
                 $"Configuration value '{AppSettingsStringConstants.JwtKey}' is missing or empty.");
 
+        if (jwtKey.StartsWith("REPLACE_WITH_", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                $"Configuration value '{AppSettingsStringConstants.JwtKey}' must not use a placeholder value.");
+
+        var key = Encoding.UTF8.GetBytes(jwtKey);
+        if (key.Length < 32)
+            throw new InvalidOperationException(
+                $"Configuration value '{AppSettingsStringConstants.JwtKey}' must be at least 32 UTF-8 bytes long.");
+
         var claimsPrincipal = await claimsFactory.CreateAsync(user);
         Claim[] claims =
         [
             ..claimsPrincipal.Claims,
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         ];
-        var key = Encoding.UTF8.GetBytes(jwtKey);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),

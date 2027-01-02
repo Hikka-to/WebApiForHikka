@@ -26,6 +26,20 @@ public static class AuthExtensions
 
     public static void AddJwtAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
+        var jwtKey = configuration[AppSettingsStringConstants.JwtKey];
+        if (string.IsNullOrWhiteSpace(jwtKey))
+            throw new InvalidOperationException(
+                $"Configuration value '{AppSettingsStringConstants.JwtKey}' is missing or empty.");
+
+        if (jwtKey.StartsWith("REPLACE_WITH_", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                $"Configuration value '{AppSettingsStringConstants.JwtKey}' must not use a placeholder value.");
+
+        var jwtKeyBytes = Encoding.UTF8.GetBytes(jwtKey);
+        if (jwtKeyBytes.Length < 32)
+            throw new InvalidOperationException(
+                $"Configuration value '{AppSettingsStringConstants.JwtKey}' must be at least 32 UTF-8 bytes long.");
+
         services.AddAuthentication(options =>
             {
                 options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -43,9 +57,7 @@ public static class AuthExtensions
                     ValidateIssuerSigningKey = true,
                     ValidIssuer = configuration[AppSettingsStringConstants.JwtIssuer],
                     ValidAudience = configuration[AppSettingsStringConstants.JwtAudience],
-                    IssuerSigningKey =
-                        new SymmetricSecurityKey(
-                            Encoding.UTF8.GetBytes(configuration[AppSettingsStringConstants.JwtKey]!))
+                    IssuerSigningKey = new SymmetricSecurityKey(jwtKeyBytes)
                 };
             });
     }

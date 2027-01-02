@@ -183,12 +183,12 @@ public class FilteringPerformanceAndCorrectnessTest : SharedTest
         var filterColumns2 = FilterColumnSelector.GetColumns(userEntityType);
         filterColumns1.Should().BeSameAs(filterColumns2);
 
-        FilterColumnSelector.IsColumnValidByReadablePath(userEntityType, nameof(User.Email)).Should().BeTrue();
-        FilterColumnSelector.IsColumnValidByActualPath(userEntityType, nameof(User.Email)).Should().BeTrue();
-        FilterColumnSelector.TryGetColumnByReadablePath(userEntityType, nameof(User.Email), out var filterCol)
+        FilterColumnSelector.IsColumnValidByReadablePath(userEntityType, nameof(User.UserName)).Should().BeTrue();
+        FilterColumnSelector.IsColumnValidByActualPath(userEntityType, nameof(User.UserName)).Should().BeTrue();
+        FilterColumnSelector.TryGetColumnByReadablePath(userEntityType, nameof(User.UserName), out var filterCol)
             .Should().BeTrue();
         filterCol.Should().NotBeNull();
-        FilterColumnSelector.GetColumnByReadablePath(userEntityType, nameof(User.Email))
+        FilterColumnSelector.GetColumnByReadablePath(userEntityType, nameof(User.UserName))
             .Should().BeSameAs(filterCol);
         FilterColumnSelector.TryGetColumnByReadablePath(userEntityType, "DoesNotExist", out _)
             .Should().BeFalse();
@@ -199,12 +199,12 @@ public class FilteringPerformanceAndCorrectnessTest : SharedTest
         var sortColumns2 = SortColumnSelector.GetColumns(userEntityType);
         sortColumns1.Should().BeSameAs(sortColumns2);
 
-        SortColumnSelector.IsColumnValidByReadablePath(userEntityType, nameof(User.Email)).Should().BeTrue();
-        SortColumnSelector.IsColumnValidByActualPath(userEntityType, nameof(User.Email)).Should().BeTrue();
-        SortColumnSelector.TryGetColumnByReadablePath(userEntityType, nameof(User.Email), out var sortCol)
+        SortColumnSelector.IsColumnValidByReadablePath(userEntityType, nameof(User.UserName)).Should().BeTrue();
+        SortColumnSelector.IsColumnValidByActualPath(userEntityType, nameof(User.UserName)).Should().BeTrue();
+        SortColumnSelector.TryGetColumnByReadablePath(userEntityType, nameof(User.UserName), out var sortCol)
             .Should().BeTrue();
         sortCol.Should().NotBeNull();
-        SortColumnSelector.GetColumnsByReadablePath(userEntityType, nameof(User.Email))
+        SortColumnSelector.GetColumnsByReadablePath(userEntityType, nameof(User.UserName))
             .Should().BeSameAs(sortCol);
         SortColumnSelector.TryGetColumnByReadablePath(userEntityType, "DoesNotExist", out _)
             .Should().BeFalse();

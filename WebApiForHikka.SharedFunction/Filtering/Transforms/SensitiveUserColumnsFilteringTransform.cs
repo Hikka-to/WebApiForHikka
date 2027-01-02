@@ -17,7 +17,11 @@ public class SensitiveUserColumnsFilteringTransform : IFilteringTransform
         nameof(User.TwoFactorEnabled),
         nameof(User.LockoutEnd),
         nameof(User.LockoutEnabled),
-        nameof(User.AccessFailedCount)
+        nameof(User.AccessFailedCount),
+        nameof(User.Email),
+        nameof(User.EmailConfirmed),
+        nameof(User.TelegramId),
+        nameof(User.TelegramUrl)
     ];
 
     public IEnumerable<IEnumerable<FilteringItem>> Transform(IEntityType entityType,

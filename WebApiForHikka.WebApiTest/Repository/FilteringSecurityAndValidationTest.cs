@@ -24,7 +24,11 @@ public class FilteringSecurityAndValidationTest : SharedTest
         nameof(User.TwoFactorEnabled),
         nameof(User.LockoutEnd),
         nameof(User.LockoutEnabled),
-        nameof(User.AccessFailedCount)
+        nameof(User.AccessFailedCount),
+        nameof(User.Email),
+        nameof(User.EmailConfirmed),
+        nameof(User.TelegramId),
+        nameof(User.TelegramUrl)
     ];
 
     [Fact]
@@ -46,7 +50,6 @@ public class FilteringSecurityAndValidationTest : SharedTest
             readablePaths.Should().NotContain(field);
         }
 
-        actualPaths.Should().Contain(nameof(User.Email));
         actualPaths.Should().Contain(nameof(User.UserName));
     }
 
@@ -69,7 +72,6 @@ public class FilteringSecurityAndValidationTest : SharedTest
             readablePaths.Should().NotContain(field);
         }
 
-        actualPaths.Should().Contain(nameof(User.Email));
         actualPaths.Should().Contain(nameof(User.UserName));
     }
 
@@ -93,8 +95,8 @@ public class FilteringSecurityAndValidationTest : SharedTest
             sortActualPaths.Should().NotContain(navPath);
         }
 
-        filterActualPaths.Should().Contain($"{nameof(Comment.User)}.{nameof(User.Email)}");
-        sortActualPaths.Should().Contain($"{nameof(Comment.User)}.{nameof(User.Email)}");
+        filterActualPaths.Should().Contain($"{nameof(Comment.User)}.{nameof(User.UserName)}");
+        sortActualPaths.Should().Contain($"{nameof(Comment.User)}.{nameof(User.UserName)}");
     }
 
     [Theory]
@@ -162,7 +164,7 @@ public class FilteringSecurityAndValidationTest : SharedTest
         {
             Filters =
             [
-                [new Filter("example@test.com", nameof(User.Email), FilterType.Strict)]
+                [new Filter("testuser", nameof(User.UserName), FilterType.Strict)]
             ]
         };
 
