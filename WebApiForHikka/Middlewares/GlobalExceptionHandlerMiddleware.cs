@@ -18,6 +18,36 @@ public class GlobalExceptionHandlerMiddleware : IMiddleware
         {
             await next(context);
         }
+        catch (Exception ex) when (ex is ArgumentException or FormatException)
+        {
+            var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
+            _logger.LogWarning(
+                ex,
+                "Invalid request argument or format while processing the request. TraceId: {TraceId}",
+                traceId);
+
+            if (context.Response.HasStarted)
+                throw;
+
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+
+            var problemDetails = new ProblemDetails
+            {
+                Title = "Bad Request",
+                Status = StatusCodes.Status400BadRequest,
+                Instance = context.Request.Path,
+                Detail = string.IsNullOrWhiteSpace(ex.Message)
+                    ? $"Invalid request parameter, traceId: {traceId}"
+                    : ex.Message
+            };
+            problemDetails.Extensions["traceId"] = traceId;
+
+            await context.Response.WriteAsJsonAsync(
+                problemDetails,
+                options: null,
+                contentType: "application/problem+json",
+                cancellationToken: context.RequestAborted);
+        }
         catch (Exception ex)
         {
             var traceId = Activity.Current?.Id ?? context.TraceIdentifier;

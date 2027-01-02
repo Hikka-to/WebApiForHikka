@@ -140,7 +140,7 @@ public class GetUserModels
         return new UserRegistrationDto
         {
             Email = "user@gmail.com",
-            Password = "test123",
+            Password = "test1234",
             UserName = Lorem.GetFirstWord()
         };
     }
@@ -150,7 +150,7 @@ public class GetUserModels
         return new UserRegistrationDto
         {
             Email = "user@gmail.com",
-            Password = "test123",
+            Password = "test1234",
             UserName = Lorem.GetFirstWord()
         };
     }

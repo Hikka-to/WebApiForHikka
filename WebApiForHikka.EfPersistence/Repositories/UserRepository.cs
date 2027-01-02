@@ -59,7 +59,7 @@ public class UserRepository(
 
         var result = await userManager.CreateAsync(model, password);
         if (!result.Succeeded)
-            throw new AggregateException(result.Errors.Select(e => new Exception(e.Description)));
+            throw CreateIdentityException("registration", result);
 
         return model.Id;
     }
@@ -73,7 +73,7 @@ public class UserRepository(
 
         var result = await userManager.CreateAsync(model);
         if (!result.Succeeded)
-            throw new AggregateException(result.Errors.Select(e => new Exception(e.Description)));
+            throw CreateIdentityException("creation", result);
 
         return model.Id;
     }
@@ -100,7 +100,16 @@ public class UserRepository(
 
         var result = await userManager.UpdateAsync(entity);
         if (!result.Succeeded)
-            throw new AggregateException(result.Errors.Select(e => new Exception(e.Description)));
+            throw CreateIdentityException("update", result);
+    }
+
+    private static InvalidOperationException CreateIdentityException(string operation, IdentityResult result)
+    {
+        var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+        return new InvalidOperationException(
+            string.IsNullOrWhiteSpace(errors)
+                ? $"User {operation} failed."
+                : $"User {operation} failed: {errors}");
     }
 
     public async Task<bool> CheckIfUserWithTheEmailIsAlreadyExistAsync(string email,

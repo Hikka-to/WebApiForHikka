@@ -6,11 +6,11 @@ public class UserStringConstants
 
     public const string EmailRegExpression = @"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$";
 
-    public const string SimplePasswordRegExpression = @"^.{6,}$";
+    public const string SimplePasswordRegExpression = @"^.{8,}$";
 
 
     //Error messages
-    public const string SimplePasswordErrorMessage = "Please enter a password that contains at least 6 characters";
+    public const string SimplePasswordErrorMessage = "Please enter a password that contains at least 8 characters";
 
     public const string UserEmailAlreadyExistErrorMessage = "User with this email is already exist";
 
