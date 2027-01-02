@@ -1,4 +1,4 @@
-using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.Commentables;
 using WebApiForHikka.Application.Users;
@@ -12,7 +12,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class CommentController(
     ICommentService crudRelationService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IUserService userService,
     ICommentableService commentableService) : CrudController<

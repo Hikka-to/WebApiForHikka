@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using WebApiForHikka.Application.Relation.Seasons;
 using WebApiForHikka.Domain.Models.Relation;
 using WebApiForHikka.Dtos.Dto.Relation.Seasons;
@@ -8,7 +8,7 @@ namespace WebApiForHikka.WebApi.Controllers.Relation;
 
 public class SeasonController(
     ISeasonRelationService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor)
     : CrudController<
         GetSeasonDto,

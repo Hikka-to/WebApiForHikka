@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.SeoAdditions;
 using WebApiForHikka.Application.WithoutSeoAddition.Mediaplayers;
@@ -17,7 +17,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithSeoAddition;
 public class LanguageMediaplayerController(
     ILanguageMediaplayerService crudService,
     ISeoAdditionService seoAdditionService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IMediaplayerService mediaplayerService,
     ILanguageService languageService,

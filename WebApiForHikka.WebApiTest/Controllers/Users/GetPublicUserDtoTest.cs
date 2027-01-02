@@ -1,4 +1,3 @@
-using AutoMapper;
 using FluentAssertions;
 using WebApiForHikka.Domain.Models;
 using WebApiForHikka.Dtos.Dto.Relation.UserAnimeLists;
@@ -48,10 +47,9 @@ public class GetPublicUserDtoTest
     }
 
     [Fact]
-    public void AutoMapper_MapsUserToGetPublicUserDto_WithoutExposingPii()
+    public void HikkaMapper_MapsUserToGetPublicUserDto_WithoutExposingPii()
     {
-        var config = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfiles>());
-        var mapper = config.CreateMapper();
+        IHikkaMapper mapper = new HikkaMapper();
 
         var user = GetUserModels.GetSample();
         user.Id = Guid.NewGuid();

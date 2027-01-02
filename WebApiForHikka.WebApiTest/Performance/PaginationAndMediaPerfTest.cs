@@ -1,4 +1,4 @@
-using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -218,7 +218,7 @@ public sealed class PaginationAndMediaPerfTest : SharedTest, IDisposable
 
         var controller = new AnimeBackdropController(
             Mock.Of<IAnimeBackdropService>(),
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IAnimeService>(),
             fileHelperMock.Object,

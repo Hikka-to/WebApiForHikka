@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using WebApiForHikka.Application.SeoAdditions;
 using WebApiForHikka.Application.WithSeoAddition.Formats;
 using WebApiForHikka.Domain.Models.WithSeoAddition;
@@ -10,7 +10,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithSeoAddition;
 public class FormatController(
     IFormatService crudService,
     ISeoAdditionService seoAdditionService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor)
     : CrudControllerForModelWithSeoAddition<
         GetFormatDto,

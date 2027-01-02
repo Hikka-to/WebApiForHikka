@@ -1,4 +1,4 @@
-using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using WebApiForHikka.Application.WithoutSeoAddition.CommentReportTypes;
 using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Dtos.Dto.WithoutSeoAddition.CommentReportTypes;
@@ -8,7 +8,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class CommentReportTypeController(
     ICommentReportTypeService crudRelationService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor) : CrudController<
     GetCommentReportTypeDto,
     UpdateCommentReportTypeDto,

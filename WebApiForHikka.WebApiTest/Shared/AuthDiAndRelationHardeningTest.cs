@@ -2,7 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
-using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -235,7 +235,7 @@ public class AuthDiAndRelationHardeningTest
 
         var controller = new TagAnimeController(
             service.Object,
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             new HttpContextAccessor());
 
         var notFoundResult = await controller.Create(Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None)

@@ -62,7 +62,7 @@ flowchart LR
 
 - **Runtime & Framework:** .NET 8, ASP.NET Core Web API, .NET Aspire 8
 - **Database:** PostgreSQL, Entity Framework Core 8 (`Npgsql`)
-- **Auth & Media:** ASP.NET Core Identity, JWT Bearer, AutoMapper, SkiaSharp
+- **Auth & Media:** ASP.NET Core Identity, JWT Bearer, Riok.Mapperly, SkiaSharp
 - **Observability & DevOps:** Docker, Docker Compose, OpenTelemetry, Prometheus, GitHub Actions, Azure DevOps
 - **Testing:** xUnit, FluentAssertions
 

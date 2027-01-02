@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.Relation.AnimeRatings;
 using WebApiForHikka.Application.WithoutSeoAddition.Reviews;
@@ -11,7 +11,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class ReviewController(
     IReviewService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IAnimeRatingRelationService animeRatingService
 )

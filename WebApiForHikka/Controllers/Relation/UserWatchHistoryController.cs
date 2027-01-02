@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using WebApiForHikka.Application.Relation.UserWatchHistories;
 using WebApiForHikka.Domain.Models.Relation;
 using WebApiForHikka.Dtos.Dto.Relation.WatchUserHistories;
@@ -8,7 +8,7 @@ namespace WebApiForHikka.WebApi.Controllers.Relation;
 
 public class UserWatchHistoryController(
     IUserWatchHistoryService crudRelationService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor)
     : CrudController<
         GetUserWatchHistoryDto,

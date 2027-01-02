@@ -1,0 +1,4 @@
+[Helpers/HikkaMapper.cs]
+# Target models and DTOs use C# `required` members populated by controllers/services after mapping;
+# HikkaMapper uses an [ObjectFactory] (Activator.CreateInstance<T>) to construct instances cleanly.
+dotnet_diagnostic.RMG023.severity = none

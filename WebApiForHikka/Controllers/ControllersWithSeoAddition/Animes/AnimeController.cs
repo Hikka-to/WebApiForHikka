@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.SeoAdditions;
@@ -31,7 +31,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithSeoAddition.Animes;
 public class AnimeController(
     IAnimeService crudService,
     ISeoAdditionService seoAdditionService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IKindService kindService,
     IStatusService statusService,

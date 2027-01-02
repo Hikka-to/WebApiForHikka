@@ -52,7 +52,7 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 
-builder.Services.AddAutoMapper(typeof(MappingProfiles).Assembly);
+builder.Services.AddSingleton<IHikkaMapper, HikkaMapper>();
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddHttpContextAccessor();

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.Shared.Relation;
@@ -15,7 +15,7 @@ namespace WebApiForHikka.WebApi.Shared.RelationController;
 [Route("api/v1")]
 public abstract class RelationCrudController<TModel, TFirstModel, TSecondModel, TRelationService>(
     TRelationService relationService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor
 ) : MyBaseController(mapper, httpContextAccessor), IRelationCrudController
     where TModel : RelationModel<TFirstModel, TSecondModel>

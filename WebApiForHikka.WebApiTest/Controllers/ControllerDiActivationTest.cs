@@ -1,4 +1,3 @@
-using AutoMapper;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -74,7 +73,7 @@ public class ControllerDiActivationTest
         services.AddLogging();
         services.AddSingleton<IConfiguration>(configuration);
         services.AddControllers();
-        services.AddAutoMapper(typeof(MappingProfiles).Assembly);
+        services.AddSingleton<IHikkaMapper, HikkaMapper>();
         services.AddDbContext<HikkaDbContext>(options =>
             options.UseInMemoryDatabase($"ControllerDiActivation_{Guid.NewGuid()}"));
         services.AddApplication(configuration);
@@ -150,7 +149,7 @@ public class ControllerDiActivationTest
         var controller = new KindController(
             kindService.Object,
             seoAdditionService.Object,
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>());
 
         var result = await controller.Delete(modelId, CancellationToken.None);
@@ -190,7 +189,7 @@ public class ControllerDiActivationTest
         var controller = new AnimeController(
             animeService.Object,
             seoAdditionService.Object,
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IKindService>(),
             Mock.Of<IStatusService>(),
@@ -237,7 +236,7 @@ public class ControllerDiActivationTest
 
         var controller = new EpisodeImageController(
             episodeImageService.Object,
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IEpisodeService>(),
             fileHelper.Object,
@@ -344,7 +343,7 @@ public class ControllerDiActivationTest
             Mock.Of<IJwtTokenFactory>(),
             new ConfigurationBuilder().Build(),
             roleManager,
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             httpContextAccessor,
             Mock.Of<IUserSettingService>(),
             fileHelper,

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.SeoAdditions;
@@ -26,7 +26,7 @@ public class CharacterController(
     IAnimeService animeService,
     IFileHelper fileHelper,
     ILinkFactory linkFactory,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor
 ) : CrudControllerForModelWithSeoAddition<GetCharacterDto,
     UpdateCharacterDto,
