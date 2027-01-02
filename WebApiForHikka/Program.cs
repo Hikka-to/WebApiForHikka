@@ -92,3 +92,5 @@ app.MapDefaultEndpoints();
 app.InitMigration();
 
 app.Run();
+
+public partial class Program;

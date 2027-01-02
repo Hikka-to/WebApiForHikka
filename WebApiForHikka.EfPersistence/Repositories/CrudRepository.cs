@@ -8,6 +8,7 @@ using WebApiForHikka.Domain;
 using WebApiForHikka.EfPersistence.Data;
 using WebApiForHikka.EfPersistence.Extensions;
 using WebApiForHikka.SharedFunction.Filtering;
+using WebApiForHikka.Domain.Models;
 using IModel = WebApiForHikka.Domain.Models.IModel;
 
 namespace WebApiForHikka.EfPersistence.Repositories;
@@ -16,6 +17,14 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
     where TModel : class, IModel
 {
     protected readonly HikkaDbContext DbContext = dbContext;
+
+    protected virtual IQueryable<TModel> ApplyIncludes(IQueryable<TModel> query)
+    {
+        if (typeof(IModelWithSeoAddition).IsAssignableFrom(typeof(TModel)))
+            return query.Include(nameof(IModelWithSeoAddition.SeoAddition));
+
+        return query;
+    }
 
     public virtual async Task<Guid> AddAsync(TModel model, CancellationToken cancellationToken)
     {
@@ -56,14 +65,14 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
 
     public virtual async Task<TModel?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
-        return await DbContext.Set<TModel>()
+        return await ApplyIncludes(DbContext.Set<TModel>())
             .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
     }
 
     public virtual async Task<PaginatedCollection<TModel>> GetAllAsync(FilterPagination dto,
         CancellationToken cancellationToken)
     {
-        return await PaginateAsync(DbContext.Set<TModel>().AsQueryable(), dto, cancellationToken);
+        return await PaginateAsync(DbContext.Set<TModel>().AsNoTracking(), dto, cancellationToken);
     }
 
     protected async Task<PaginatedCollection<TModel>> PaginateAsync(
@@ -92,14 +101,18 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
         if (skipLong >= totalItems)
             return new PaginatedCollection<TModel>([], totalItems);
 
-        var models = await query.Skip((int)skipLong).Take(pageSize).ToListAsync(cancellationToken);
+        var models = await ApplyIncludes(query)
+            .Skip((int)skipLong)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
 
         return new PaginatedCollection<TModel>(models, totalItems);
     }
 
     public virtual async Task<ICollection<TModel>> GetAllAsync(CancellationToken cancellationToken)
     {
-        return await DbContext.Set<TModel>().ToListAsync(cancellationToken);
+        return await ApplyIncludes(DbContext.Set<TModel>().AsNoTracking())
+            .ToListAsync(cancellationToken);
     }
 
     public virtual async Task<ICollection<TModel?>> GetAllModelsByIdsAsync(List<Guid> ids,
@@ -108,13 +121,14 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
         if (ids.Count == 0)
             return [];
 
-        return (await DbContext.Set<TModel>().Where(m => ids.Contains(m.Id))
+        return (await ApplyIncludes(DbContext.Set<TModel>())
+            .Where(m => ids.Contains(m.Id))
             .ToListAsync(cancellationToken))!;
     }
 
     public virtual TModel? Get(Guid id)
     {
-        return DbContext.Set<TModel>().FirstOrDefault(e => e.Id == id);
+        return ApplyIncludes(DbContext.Set<TModel>()).FirstOrDefault(e => e.Id == id);
     }
 
     protected virtual void Update<TEntityModel, TUpdateModel>(TUpdateModel model,

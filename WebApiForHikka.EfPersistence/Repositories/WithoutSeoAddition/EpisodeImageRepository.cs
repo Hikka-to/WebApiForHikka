@@ -8,14 +8,21 @@ namespace WebApiForHikka.EfPersistence.Repositories.WithoutSeoAddition;
 public class EpisodeImageRepository(HikkaDbContext dbContext)
     : CrudRepository<EpisodeImage>(dbContext), IEpisodeImageRepository
 {
+    protected override IQueryable<EpisodeImage> ApplyIncludes(IQueryable<EpisodeImage> query)
+    {
+        return query.Include(ei => ei.Episode);
+    }
+
     public IQueryable<EpisodeImage> GetEpisodeImagesForEpisode(Guid id)
     {
-        return DbContext.Set<EpisodeImage>().Where(i => i.Episode.Id == id);
+        return ApplyIncludes(DbContext.Set<EpisodeImage>()).Where(i => i.Episode.Id == id);
     }
 
     public Task<List<EpisodeImage>> GetEpisodeImagesForEpisodeAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return DbContext.Set<EpisodeImage>().Where(i => i.Episode.Id == id).ToListAsync(cancellationToken);
+        return ApplyIncludes(DbContext.Set<EpisodeImage>().AsNoTracking())
+            .Where(i => i.Episode.Id == id)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<string?> GetImagePath(Guid id)

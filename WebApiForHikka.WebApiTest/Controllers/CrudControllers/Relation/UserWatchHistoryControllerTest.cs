@@ -3,8 +3,11 @@ using WebApiForHikka.Application.Relation.UserWatchHistories;
 using WebApiForHikka.Domain.Models.Relation;
 using WebApiForHikka.Dtos.Dto.Relation.WatchUserHistories;
 using WebApiForHikka.Dtos.Shared;
+using WebApiForHikka.EfPersistence.Data;
 using WebApiForHikka.EfPersistence.Repositories.Relation;
 using WebApiForHikka.SharedModels.Models.Relation;
+using WebApiForHikka.SharedModels.Models.WithoutSeoAddition;
+using WebApiForHikka.SharedModels.Models.WithSeoAddtion;
 using WebApiForHikka.Test.Controllers.Shared;
 using WebApiForHikka.WebApi.Controllers.Relation;
 
@@ -25,6 +28,7 @@ public class UserWatchHistoryControllerTest : CrudControllerBaseTest<
     protected override AllServicesInController GetAllServices(IServiceCollection alternativeServices)
     {
         var dbContext = GetDatabaseContext();
+        alternativeServices.AddSingleton(dbContext);
 
         var repository = new UserWatchHistoryRepository(dbContext);
         var userManager = GetUserManager(dbContext);
@@ -54,6 +58,34 @@ public class UserWatchHistoryControllerTest : CrudControllerBaseTest<
         );
     }
 
+
+    protected override void MutationBeforeDtoCreation(CreateUserWatchHistoryDto createDto,
+        AllServicesInController allServicesInController,
+        IServiceProvider alternativeServices)
+    {
+        var dbContext = alternativeServices.GetRequiredService<HikkaDbContext>();
+        var user = GetUserModels.GetSample();
+        var episode = GetEpisodeModels.GetSample();
+        dbContext.Users.Add(user);
+        dbContext.Episodes.Add(episode);
+        dbContext.SaveChanges();
+        createDto.UserId = user.Id;
+        createDto.EpisodeId = episode.Id;
+    }
+
+    protected override void MutationBeforeDtoUpdate(UpdateUserWatchHistoryDto updateDto,
+        AllServicesInController allServicesInController,
+        IServiceProvider alternativeServices)
+    {
+        var dbContext = alternativeServices.GetRequiredService<HikkaDbContext>();
+        var user = GetUserModels.GetSample();
+        var episode = GetEpisodeModels.GetSample();
+        dbContext.Users.Add(user);
+        dbContext.Episodes.Add(episode);
+        dbContext.SaveChanges();
+        updateDto.UserId = user.Id;
+        updateDto.EpisodeId = episode.Id;
+    }
 
     protected override CreateUserWatchHistoryDto GetCreateDtoSample()
     {
