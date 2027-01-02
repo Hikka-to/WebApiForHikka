@@ -9,6 +9,7 @@
 
     <ItemGroup>
         <PackageReference Include="Faker.Net" Version="2.0.163" />
+        <PackageReference Include="SkiaSharp" Version="3.119.4" />
     </ItemGroup>
 
     <ItemGroup>

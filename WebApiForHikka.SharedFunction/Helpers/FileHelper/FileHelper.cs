@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
 using SkiaSharp;
-// using Image = SixLabors.ImageSharp.Image;
 
 namespace WebApiForHikka.SharedFunction.Helpers.FileHelper;
 
