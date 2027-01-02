@@ -3,8 +3,10 @@ using WebApiForHikka.Application.Relation.Seasons;
 using WebApiForHikka.Domain.Models.Relation;
 using WebApiForHikka.Dtos.Dto.Relation.Seasons;
 using WebApiForHikka.Dtos.Shared;
+using WebApiForHikka.EfPersistence.Data;
 using WebApiForHikka.EfPersistence.Repositories.Relation;
 using WebApiForHikka.SharedModels.Models.WithoutSeoAddition;
+using WebApiForHikka.SharedModels.Models.WithSeoAddtion;
 using WebApiForHikka.Test.Controllers.Shared;
 using WebApiForHikka.WebApi.Controllers.Relation;
 
@@ -25,6 +27,7 @@ public class SeasonControllerTest : CrudControllerBaseTest<
     protected override AllServicesInController GetAllServices(IServiceCollection alternativeServices)
     {
         var dbContext = GetDatabaseContext();
+        alternativeServices.AddSingleton(dbContext);
 
         var repository = new SeasonRelationRepository(dbContext);
         var userManager = GetUserManager(dbContext);
@@ -53,6 +56,34 @@ public class SeasonControllerTest : CrudControllerBaseTest<
         );
     }
 
+
+    protected override void MutationBeforeDtoCreation(CreateSeasonDto createDto,
+        AllServicesInController allServicesInController,
+        IServiceProvider alternativeServices)
+    {
+        var dbContext = alternativeServices.GetRequiredService<HikkaDbContext>();
+        var anime = GetAnimeModels.GetSampleWithoutManyToMany();
+        var group = GetAnimeGroupModels.GetSample();
+        dbContext.Animes.Add(anime);
+        dbContext.AnimeGroups.Add(group);
+        dbContext.SaveChanges();
+        createDto.AnimeId = anime.Id;
+        createDto.AnimeGroupId = group.Id;
+    }
+
+    protected override void MutationBeforeDtoUpdate(UpdateSeasonDto updateDto,
+        AllServicesInController allServicesInController,
+        IServiceProvider alternativeServices)
+    {
+        var dbContext = alternativeServices.GetRequiredService<HikkaDbContext>();
+        var anime = GetAnimeModels.GetSampleWithoutManyToMany();
+        var group = GetAnimeGroupModels.GetSample();
+        dbContext.Animes.Add(anime);
+        dbContext.AnimeGroups.Add(group);
+        dbContext.SaveChanges();
+        updateDto.AnimeId = anime.Id;
+        updateDto.AnimeGroupId = group.Id;
+    }
 
     protected override CreateSeasonDto GetCreateDtoSample()
     {

@@ -27,21 +27,21 @@ public static class PersistenceExtensions
                 {
                     foreach (var enumType in enumTypes)
                         npgsqlOptions.MapEnum(enumType);
-                })
-                .UseLazyLoadingProxies();
+                });
         });
     }
 
     public static void InitMigration(this WebApplication app)
     {
-        var shouldAutoMigrate = app.Environment.IsDevelopment() ||
-                                app.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup");
+        var autoMigrateSetting = app.Configuration.GetValue<bool?>("Database:AutoMigrateOnStartup");
+        var shouldAutoMigrate = autoMigrateSetting ?? app.Environment.IsDevelopment();
         if (!shouldAutoMigrate)
             return;
 
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
         var context = services.GetRequiredService<HikkaDbContext>();
-        context.Database.Migrate();
+        if (context.Database.IsRelational())
+            context.Database.Migrate();
     }
 }

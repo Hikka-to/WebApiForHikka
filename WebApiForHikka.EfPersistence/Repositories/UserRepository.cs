@@ -12,6 +12,13 @@ public class UserRepository(
     UserManager<User> userManager
 ) : CrudRepository<User>(dbContext), IUserRepository
 {
+    protected override IQueryable<User> ApplyIncludes(IQueryable<User> query)
+    {
+        return query
+            .Include(u => u.UserSetting)
+            .Include(u => u.Roles);
+    }
+
     public async Task<User?> AuthenticateUserAsync(string email, string password, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(email);

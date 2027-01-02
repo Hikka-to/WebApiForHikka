@@ -7,6 +7,7 @@ using WebApiForHikka.Dtos.Shared;
 using WebApiForHikka.EfPersistence.Repositories.Relation;
 using WebApiForHikka.EfPersistence.Repositories.WithoutSeoAddition;
 using WebApiForHikka.SharedModels.Models.Relation;
+using WebApiForHikka.SharedModels.Models.WithoutSeoAddition;
 using WebApiForHikka.Test.Controllers.Shared;
 using WebApiForHikka.WebApi.Controllers.Relation;
 
@@ -62,12 +63,16 @@ public class NotificationControllerTest : CrudControllerBaseTest<
         AllServicesInController allServicesInController,
         IServiceProvider alternativeServices)
     {
+        var resourceService = alternativeServices.GetRequiredService<IResourceService>();
+        createDto.ResourceId = resourceService.CreateAsync(GetResourceModels.GetSample(), CancellationToken).Result;
     }
 
     protected override void MutationBeforeDtoUpdate(UpdateNotificationDto updateDto,
         AllServicesInController allServicesInController,
         IServiceProvider alternativeServices)
     {
+        var resourceService = alternativeServices.GetRequiredService<IResourceService>();
+        updateDto.ResourceId = resourceService.CreateAsync(GetResourceModels.GetSample(), CancellationToken).Result;
     }
 
     protected override CreateNotificationDto GetCreateDtoSample()

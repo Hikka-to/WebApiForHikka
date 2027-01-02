@@ -10,17 +10,17 @@ namespace WebApiForHikka.EfPersistence.Repositories.WithSeoAddition;
 public class TagRepository(HikkaDbContext dbContext)
     : CrudRepository<Tag>(dbContext), ITagRepository
 {
-    public override async Task<ICollection<Tag>> GetAllAsync(CancellationToken cancellationToken)
+    protected override IQueryable<Tag> ApplyIncludes(IQueryable<Tag> query)
     {
-        return await DbContext.Set<Tag>().IgnoreAutoIncludes().Include(e => e.ParentTag)
-            .ToArrayAsync(cancellationToken);
+        return base.ApplyIncludes(query)
+            .Include(e => e.ParentTag);
     }
 
     public virtual async Task<PaginatedCollection<Tag>> GetAllTagForCharactersAsync(
         FilterPagination dto,
         CancellationToken cancellationToken)
     {
-        var query = DbContext.Set<Tag>().Where(e => e.IsCharacterTag == true).AsQueryable();
+        var query = DbContext.Set<Tag>().AsNoTracking().Where(e => e.IsCharacterTag == true);
         return await GetPaginatedTagsAsync(query, dto, cancellationToken);
     }
 
@@ -28,7 +28,7 @@ public class TagRepository(HikkaDbContext dbContext)
         FilterPagination dto,
         CancellationToken cancellationToken)
     {
-        var query = DbContext.Set<Tag>().Where(e => e.IsGenre == true).AsQueryable();
+        var query = DbContext.Set<Tag>().AsNoTracking().Where(e => e.IsGenre == true);
         return await GetPaginatedTagsAsync(query, dto, cancellationToken);
     }
 
