@@ -1,10 +1,15 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using WebApiForHikka.Application.WithoutSeoAddition.AnimeBackdrops;
 using WebApiForHikka.Application.WithoutSeoAddition.Providers;
+using WebApiForHikka.Application.WithSeoAddition.Animes;
 using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Dtos.Dto.WithoutSeoAddition.Providers;
 using WebApiForHikka.Dtos.Shared;
 using WebApiForHikka.EfPersistence.Repositories.WithoutSeoAddition;
+using WebApiForHikka.EfPersistence.Repositories.WithSeoAddition;
+using WebApiForHikka.SharedFunction.Helpers.FileHelper;
 using WebApiForHikka.SharedModels.Models.WithoutSeoAddition;
+using WebApiForHikka.SharedModels.Models.WithSeoAddtion;
 using WebApiForHikka.Test.Controllers.Shared;
 using WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
@@ -32,7 +37,12 @@ public class ProviderControllerTest : CrudControllerBaseTest<
 
         alternativeServices.AddSingleton(dbContext);
         alternativeServices.AddSingleton<IProviderRepository, ProviderRepository>();
-        alternativeServices.AddSingleton<ProviderService, ProviderService>();
+        alternativeServices.AddSingleton<IProviderService, ProviderService>();
+        alternativeServices.AddSingleton<IAnimeRepository, AnimeRepository>();
+        alternativeServices.AddSingleton<IAnimeService, AnimeService>();
+        alternativeServices.AddSingleton<IAnimeBackdropRepository, AnimeBackdropRepository>();
+        alternativeServices.AddSingleton<IAnimeBackdropService, AnimeBackdropService>();
+        alternativeServices.AddSingleton<IFileHelper, FileHelper>();
 
 
         return new AllServicesInController(new ProviderService(repository),
@@ -51,8 +61,27 @@ public class ProviderControllerTest : CrudControllerBaseTest<
             allServices.CrudService,
             Mapper,
             await GetHttpContextAccessForAdminUser(allServicesInController.UserManager,
-                allServicesInController.RoleManager)
+                allServicesInController.RoleManager),
+            alternativeServices.GetRequiredService<IAnimeService>()
         );
+    }
+
+    protected override void MutationBeforeDtoCreation(CreateProviderDto createDto,
+        AllServicesInController allServicesInController, IServiceProvider alternativeServices)
+    {
+        var anime = GetAnimeModels.GetSample();
+        var animeService = alternativeServices.GetRequiredService<IAnimeService>();
+        animeService.CreateAsync(anime, CancellationToken).Wait();
+        createDto.AnimeId = anime.Id;
+    }
+
+    protected override void MutationBeforeDtoUpdate(UpdateProviderDto updateDto,
+        AllServicesInController allServicesInController, IServiceProvider alternativeServices)
+    {
+        var anime = GetAnimeModels.GetSample();
+        var animeService = alternativeServices.GetRequiredService<IAnimeService>();
+        animeService.CreateAsync(anime, CancellationToken).Wait();
+        updateDto.AnimeId = anime.Id;
     }
 
 

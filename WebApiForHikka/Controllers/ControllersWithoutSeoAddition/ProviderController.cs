@@ -1,16 +1,54 @@
 ﻿using AutoMapper;
+using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.WithoutSeoAddition.Providers;
+using WebApiForHikka.Application.WithSeoAddition.Animes;
 using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Dtos.Dto.WithoutSeoAddition.Providers;
+using WebApiForHikka.Dtos.ResponseDto;
 using WebApiForHikka.WebApi.Shared;
 
 namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class ProviderController(
-    ProviderService crudService,
+    IProviderService crudService,
     IMapper mapper,
-    IHttpContextAccessor httpContextAccessor
+    IHttpContextAccessor httpContextAccessor,
+    IAnimeService animeService
 )
     : CrudController
-        <GetProviderDto, UpdateProviderDto, CreateProviderDto, ProviderService, Provider>(crudService, mapper,
-            httpContextAccessor);
+        <GetProviderDto, UpdateProviderDto, CreateProviderDto, IProviderService, Provider>(crudService, mapper,
+            httpContextAccessor)
+{
+    public override async Task<IActionResult> Create([FromBody] CreateProviderDto dto,
+        CancellationToken cancellationToken)
+    {
+        var errorEndPoint = ValidateRequest(new ThingsToValidateBase());
+        if (errorEndPoint.IsError) return errorEndPoint.GetError();
+
+        var model = Mapper.Map<Provider>(dto);
+
+        model.Anime = (await animeService.GetAsync(dto.AnimeId, cancellationToken))!;
+
+        var createdId = await CrudService.CreateAsync(model, cancellationToken);
+
+        return Ok(new CreateResponseDto { Id = createdId });
+    }
+
+    public override async Task<IActionResult> Put([FromBody] UpdateProviderDto dto,
+        CancellationToken cancellationToken)
+    {
+        var errorEndPoint = ValidateRequestForUpdateEndPoint(new ThingsToValidateForUpdate
+        {
+            UpdateDto = dto
+        });
+        if (errorEndPoint.IsError) return errorEndPoint.GetError();
+
+        var model = Mapper.Map<Provider>(dto);
+
+        model.Anime = (await animeService.GetAsync(dto.AnimeId, cancellationToken))!;
+
+        await CrudService.UpdateAsync(model, cancellationToken);
+
+        return NoContent();
+    }
+}

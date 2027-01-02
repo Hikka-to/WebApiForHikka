@@ -131,7 +131,7 @@ public class AnimeController(
             (await restrictedRatingService.GetAsync(dto.RestrictedRatingId, cancellationToken))!;
         model.Source = (await sourceService.GetAsync(dto.SourceId, cancellationToken))!;
 
-        var path = CrudService.GetPosterPath(model.Id);
+        var path = await CrudService.GetPosterPathAsync(model.Id);
 
         if (path == null)
         {
@@ -251,8 +251,11 @@ public class AnimeController(
         if (model is null)
             return NoContent();
 
+        var seoAdditionId = model.SeoAddition?.Id;
+
         await CrudService.DeleteAsync(model.Id, cancellationToken);
-        await SeoAdditionService.DeleteAsync(model.SeoAddition.Id, cancellationToken);
+        if (seoAdditionId.HasValue)
+            await SeoAdditionService.DeleteAsync(seoAdditionId.Value, cancellationToken);
         return NoContent();
     }
 
