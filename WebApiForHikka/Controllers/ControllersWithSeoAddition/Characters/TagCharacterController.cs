@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using WebApiForHikka.Application.Relation.TagCharacters;
 using WebApiForHikka.Domain.Models.Relation;
 using WebApiForHikka.Domain.Models.WithSeoAddition;
@@ -8,7 +8,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithSeoAddition.Character
 
 public class TagCharacterController(
     ITagCharacterRelationService relationService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor) : RelationCrudController<
     TagCharacter,
     Tag,

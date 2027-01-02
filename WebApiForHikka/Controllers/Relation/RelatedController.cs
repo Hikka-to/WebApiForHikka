@@ -1,4 +1,4 @@
-using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.Relation.Relateds;
 using WebApiForHikka.Application.WithoutSeoAddition.RelatedTypes;
@@ -11,7 +11,7 @@ namespace WebApiForHikka.WebApi.Controllers.Relation;
 
 public class RelatedController(
     IRelatedRelationService crudRelationService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IRelatedTypeService relatedTypeService)
     : CrudController<

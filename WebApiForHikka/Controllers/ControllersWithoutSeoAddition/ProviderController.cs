@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.WithoutSeoAddition.Providers;
 using WebApiForHikka.Application.WithSeoAddition.Animes;
@@ -11,7 +11,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class ProviderController(
     IProviderService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IAnimeService animeService
 )

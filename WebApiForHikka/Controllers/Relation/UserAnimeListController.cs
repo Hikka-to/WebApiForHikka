@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.Relation.UserAnimeLists;
 using WebApiForHikka.Application.Relation.UserAnimeListTypes;
@@ -13,7 +13,7 @@ namespace WebApiForHikka.WebApi.Controllers.Relation;
 
 public class UserAnimeListController(
     IUserAnimeListRelationService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IUserAnimeListTypeService userAnimeListTypeService,
     IUserService userService,

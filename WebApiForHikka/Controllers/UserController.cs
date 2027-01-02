@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -29,7 +29,7 @@ public class UserController(
     IJwtTokenFactory jwtTokenFactory,
     IConfiguration configuration,
     RoleManager<IdentityRole<Guid>> roleManager,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IUserSettingService userSettingService,
     IFileHelper fileHelper,

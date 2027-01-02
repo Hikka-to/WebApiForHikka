@@ -1,15 +1,15 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.WebApi.Shared.ErrorEndPoints;
 
 namespace WebApiForHikka.WebApi.Shared;
 
 [Route("api/v1/[controller]")]
-public abstract class MyBaseController(IMapper mapper, IHttpContextAccessor httpContextAccessor)
+public abstract class MyBaseController(IHikkaMapper mapper, IHttpContextAccessor httpContextAccessor)
     : ControllerBase
 {
     protected readonly IHttpContextAccessor HttpContextAccessor = httpContextAccessor;
-    protected readonly IMapper Mapper = mapper;
+    protected readonly IHikkaMapper Mapper = mapper;
 
     protected virtual ErrorEndPoint ValidateRequest(ThingsToValidateBase thingsToValidate)
     {

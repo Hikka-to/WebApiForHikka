@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using WebApiForHikka.Application.WithoutSeoAddition.RelatedTypes;
 using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Dtos.Dto.WithoutSeoAddition.RelatedTypes;
@@ -8,7 +8,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class RelatedTypeController(
     IRelatedTypeService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor)
     : CrudController<
         GetRelatedTypeDto,

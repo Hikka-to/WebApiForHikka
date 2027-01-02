@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using WebApiForHikka.Application.Relation.UserAnimeListTypes;
 using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Dtos.Dto.WithoutSeoAddition.UserAnimeListTypes;
@@ -8,7 +8,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class UserAnimeListTypeController(
     IUserAnimeListTypeService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor
 )
     : CrudController

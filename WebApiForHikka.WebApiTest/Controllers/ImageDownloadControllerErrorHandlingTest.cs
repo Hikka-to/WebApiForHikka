@@ -1,4 +1,4 @@
-using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -49,7 +49,7 @@ public class ImageDownloadControllerErrorHandlingTest
 
         var controller = new AnimeBackdropController(
             Mock.Of<IAnimeBackdropService>(),
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IAnimeService>(),
             fileHelper.Object,
@@ -70,7 +70,7 @@ public class ImageDownloadControllerErrorHandlingTest
 
         var controller = new AnimeBackdropController(
             Mock.Of<IAnimeBackdropService>(),
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IAnimeService>(),
             fileHelper.Object,
@@ -91,7 +91,7 @@ public class ImageDownloadControllerErrorHandlingTest
 
         var controller = new EpisodeImageController(
             null!,
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IEpisodeService>(),
             fileHelper.Object,
@@ -112,7 +112,7 @@ public class ImageDownloadControllerErrorHandlingTest
 
         var controller = new EpisodeImageController(
             null!,
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IEpisodeService>(),
             fileHelper.Object,
@@ -164,7 +164,7 @@ public class ImageDownloadControllerErrorHandlingTest
             Mock.Of<IAnimeService>(),
             fileHelper.Object,
             Mock.Of<ILinkFactory>(),
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>());
 
         var result = controller.GetImage("../appsettings.json");
@@ -186,7 +186,7 @@ public class ImageDownloadControllerErrorHandlingTest
             Mock.Of<IAnimeService>(),
             fileHelper.Object,
             Mock.Of<ILinkFactory>(),
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>());
 
         var result = controller.GetImage("missing.webp");
@@ -198,7 +198,7 @@ public class ImageDownloadControllerErrorHandlingTest
         new(
             Mock.Of<IAnimeService>(),
             Mock.Of<ISeoAdditionService>(),
-            Mock.Of<IMapper>(),
+            Mock.Of<IHikkaMapper>(),
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IKindService>(),
             Mock.Of<IStatusService>(),

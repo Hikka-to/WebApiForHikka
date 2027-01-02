@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.Relation.Notifications;
 using WebApiForHikka.Application.WithoutSeoAddition.Resources;
@@ -11,7 +11,7 @@ namespace WebApiForHikka.WebApi.Controllers.Relation;
 
 public class NotificationController(
     INotificationRelationService crudRelationService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IResourceService resourceService
 )

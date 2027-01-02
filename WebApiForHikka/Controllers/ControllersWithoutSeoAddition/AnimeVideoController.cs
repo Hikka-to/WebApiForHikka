@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.WithoutSeoAddition.AnimeVideoKinds;
 using WebApiForHikka.Application.WithoutSeoAddition.AnimeVideos;
@@ -11,7 +11,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class AnimeVideoController(
     IAnimeVideoService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IAnimeVideoKindService animeVideoKindService)
     : CrudController<

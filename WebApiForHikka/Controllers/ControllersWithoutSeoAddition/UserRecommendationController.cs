@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.Users;
 using WebApiForHikka.Application.WithoutSeoAddition.UserRecommendations;
@@ -12,7 +12,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class UserRecommendationController(
     IUserRecommendationService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IUserService userService,
     IAnimeService animeService

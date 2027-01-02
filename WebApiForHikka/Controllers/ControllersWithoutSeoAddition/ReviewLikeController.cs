@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.Users;
 using WebApiForHikka.Application.WithoutSeoAddition.ReviewLikes;
@@ -12,7 +12,7 @@ namespace WebApiForHikka.WebApi.Controllers.ControllersWithoutSeoAddition;
 
 public class ReviewLikeController(
     IReviewLikeService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor,
     IReviewService reviewService,
     IUserService userService

@@ -1,4 +1,3 @@
-﻿using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -20,7 +19,7 @@ namespace WebApiForHikka.Test.Controllers.Shared;
 public abstract class BaseControllerTest : SharedTest
 {
     protected readonly IConfiguration Configuration;
-    protected readonly IMapper Mapper;
+    protected readonly IHikkaMapper Mapper;
 
     protected User SampleUser = new()
     {
@@ -52,9 +51,7 @@ public abstract class BaseControllerTest : SharedTest
         configurationMock.Setup(c => c[AppSettingsStringConstants.JwtIssuer])
             .Returns("test-issuer");
         Configuration = configurationMock.Object;
-        var mapperConfiguration =
-            new MapperConfiguration(cfg => cfg.AddProfile(new MappingProfiles()));
-        Mapper = mapperConfiguration.CreateMapper();
+        Mapper = new HikkaMapper();
     }
 
     protected FilterPaginationDto FilterPaginationDto => new()

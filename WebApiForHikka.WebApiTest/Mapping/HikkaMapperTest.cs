@@ -1,16 +1,19 @@
 using System.Reflection;
-using AutoMapper;
 using FluentAssertions;
+using WebApiForHikka.Domain;
 using WebApiForHikka.Domain.Models;
 using WebApiForHikka.Domain.Models.Relation;
 using WebApiForHikka.Domain.Models.WithoutSeoAddition;
 using WebApiForHikka.Domain.Models.WithSeoAddition;
 using WebApiForHikka.Dtos.Dto.Relation.AnimeRatings;
 using WebApiForHikka.Dtos.Dto.Relation.Notifications;
+using WebApiForHikka.Dtos.Dto.Relation.Relateds;
 using WebApiForHikka.Dtos.Dto.Relation.Seasons;
 using WebApiForHikka.Dtos.Dto.Relation.UserAnimeLists;
 using WebApiForHikka.Dtos.Dto.Relation.WatchUserHistories;
+using WebApiForHikka.Dtos.Dto.SharedDtos;
 using WebApiForHikka.Dtos.Dto.Users;
+using WebApiForHikka.Dtos.Dto.WithoutSeoAddition.Episodes;
 using WebApiForHikka.Dtos.Dto.WithoutSeoAddition.Reviews;
 using WebApiForHikka.Dtos.Dto.WithSeoAddition.LanguageMediaplayers;
 using WebApiForHikka.Dtos.MyOwnValidationAttribute;
@@ -19,14 +22,115 @@ using WebApiForHikka.WebApi.Helpers;
 
 namespace WebApiForHikka.Test.Mapping;
 
-public class MappingProfilesValidationTest
+public class HikkaMapperTest
 {
-    private readonly IMapper _mapper;
+    private readonly IHikkaMapper _mapper = new HikkaMapper();
 
-    public MappingProfilesValidationTest()
+    [Fact]
+    public void Map_ReturnsNull_WhenSourceIsNull()
     {
-        var config = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfiles>());
-        _mapper = config.CreateMapper();
+        _mapper.Map<GetUserDto>(null).Should().BeNull();
+        _mapper.Map<GetPublicUserDto>(null).Should().BeNull();
+        _mapper.Map<List<GetEpisodeImageDto>>(null).Should().BeNull();
+    }
+
+    [Fact]
+    public void Map_ThrowsNotSupportedException_WhenMappingIsNotConfigured()
+    {
+        var act = () => _mapper.Map<GetPublicUserDto>("unsupported-source");
+        act.Should().Throw<NotSupportedException>();
+    }
+
+    [Fact]
+    public void Map_FilterPaginationDto_MapsNestedFiltersAndSorts()
+    {
+        var dto = new FilterPaginationDto
+        {
+            PageNumber = 2,
+            PageSize = 25,
+            Filters =
+            [
+                [
+                    new FilterDto
+                    {
+                        Column = "Name",
+                        SearchTerm = "Naruto",
+                        FilterType = FilterType.Like
+                    }
+                ]
+            ],
+            Sorts =
+            [
+                new SortDto
+                {
+                    Column = "Id",
+                    SortOrder = SortOrder.Desc
+                }
+            ]
+        };
+
+        var result = _mapper.Map<FilterPagination>(dto);
+
+        result.PageNumber.Should().Be(2);
+        result.PageSize.Should().Be(25);
+        var filterGroups = result.Filters.Select(g => g.ToList()).ToList();
+        filterGroups.Should().HaveCount(1);
+        filterGroups[0].Should().HaveCount(1);
+        filterGroups[0][0].Column.Should().Be("Name");
+        filterGroups[0][0].SearchTerm.Should().Be("Naruto");
+        filterGroups[0][0].FilterType.Should().Be(FilterType.Like);
+        var sorts = result.Sorts.ToList();
+        sorts.Should().HaveCount(1);
+        sorts[0].Column.Should().Be("Id");
+        sorts[0].SortOrder.Should().Be(SortOrder.Desc);
+    }
+
+    [Fact]
+    public void Map_EpisodeImage_MapsPathToImageUrl_AndMapsCollectionsToList()
+    {
+        var id1 = Guid.NewGuid();
+        var id2 = Guid.NewGuid();
+        var images = new List<EpisodeImage>
+        {
+            new() { Id = id1, Path = "episodes/ep1.png", Width = 1920, Height = 1080, Colors = [1, 2], Episode = null! },
+            new() { Id = id2, Path = "episodes/ep2.png", Width = 1280, Height = 720, Colors = [3], Episode = null! }
+        };
+
+        var singleDto = _mapper.Map<GetEpisodeImageDto>(images[0]);
+        singleDto.Id.Should().Be(id1);
+        singleDto.ImageUrl.Should().Be("episodes/ep1.png");
+        singleDto.Width.Should().Be(1920);
+        singleDto.Height.Should().Be(1080);
+
+        var listDto = _mapper.Map<List<GetEpisodeImageDto>>(images);
+        listDto.Should().HaveCount(2);
+        listDto[0].ImageUrl.Should().Be("episodes/ep1.png");
+        listDto[1].ImageUrl.Should().Be("episodes/ep2.png");
+    }
+
+    [Fact]
+    public void RelatedDtos_MapAnimeIdAndAnimeGroupId_ToFirstIdAndSecondId()
+    {
+        var animeId = Guid.NewGuid();
+        var animeGroupId = Guid.NewGuid();
+        var relatedTypeId = Guid.NewGuid();
+
+        var createDto = new CreateRelatedDto
+        {
+            AnimeId = animeId,
+            AnimeGroupId = animeGroupId,
+            RelatedTypeId = relatedTypeId
+        };
+
+        var created = _mapper.Map<Related>(createDto);
+        created.FirstId.Should().Be(animeId);
+        created.SecondId.Should().Be(animeGroupId);
+
+        created.RelatedType = new RelatedType { Id = relatedTypeId, Name = "Sequel" };
+        var getDto = _mapper.Map<GetRelatedDto>(created);
+        getDto.AnimeId.Should().Be(animeId);
+        getDto.AnimeGroupId.Should().Be(animeGroupId);
+        getDto.RelatedTypeId.Should().Be(relatedTypeId);
     }
 
     [Fact]
@@ -168,16 +272,19 @@ public class MappingProfilesValidationTest
     }
 
     [Fact]
-    public void User_MapsAvatarPathAndBackdropPath_ToGetPublicUserDtoUrls()
+    public void User_MapsAvatarPathAndBackdropPath_ToGetPublicUserDtoAndGetUserDtoUrls()
     {
         var user = GetUserModels.GetSample();
         user.AvatarPath = "avatars/user-avatar.png";
         user.BackdropPath = "backdrops/user-backdrop.png";
 
-        var dto = _mapper.Map<GetPublicUserDto>(user);
+        var publicDto = _mapper.Map<GetPublicUserDto>(user);
+        publicDto.AvatarUrl.Should().Be("avatars/user-avatar.png");
+        publicDto.BackdropUrl.Should().Be("backdrops/user-backdrop.png");
 
-        dto.AvatarUrl.Should().Be("avatars/user-avatar.png");
-        dto.BackdropUrl.Should().Be("backdrops/user-backdrop.png");
+        var userDto = _mapper.Map<GetUserDto>(user);
+        userDto.AvatarUrl.Should().Be("avatars/user-avatar.png");
+        userDto.BackdropUrl.Should().Be("backdrops/user-backdrop.png");
     }
 
     [Fact]

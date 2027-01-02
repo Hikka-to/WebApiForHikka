@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using WebApiForHikka.WebApi.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApiForHikka.Application.Shared;
@@ -18,7 +18,7 @@ namespace WebApiForHikka.WebApi.Shared;
 [Authorize(Policy = ControllerStringConstants.CanAccessOnlyAdmin)]
 public abstract class CrudController<TGetDto, TUpdateDto, TCreateDto, TIService, TModel>(
     TIService crudService,
-    IMapper mapper,
+    IHikkaMapper mapper,
     IHttpContextAccessor httpContextAccessor)
     : MyBaseController(mapper, httpContextAccessor),
         ICrudController<TUpdateDto, TCreateDto>
