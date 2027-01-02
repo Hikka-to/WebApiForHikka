@@ -77,9 +77,16 @@ public class AnimeBackdropControllerTest : CrudControllerBaseTest<
         fileHelperMock.Setup(m => m.UploadFileImage(It.IsAny<IFormFile>(), It.IsAny<string[]>()))
             .Returns("mocked/path/to/file");
 
+        fileHelperMock.Setup(m => m.UploadImageWithMetadata(It.IsAny<IFormFile>(), It.IsAny<string[]>()))
+            .Returns(("mocked/path/to/file", 1080, 1920, new List<int> { 32131, 32342, 31341, 23421 }));
+
         fileHelperMock.Setup(m => m.DeleteFile(It.IsAny<string[]>(), It.IsAny<string>()));
 
         fileHelperMock.Setup(m => m.OverrideFileImage(It.IsAny<IFormFile>(), It.IsAny<string>()));
+
+        fileHelperMock.Setup(m => m.OverrideImageWithMetadata(It.IsAny<IFormFile>(), It.IsAny<string>()))
+            .Returns((IFormFile _, string existingPath) =>
+                (existingPath, 1080, 1920, new List<int> { 32131, 32342, 31341, 23421 }));
 
         colorHelperMock.Setup(m => m.GetListOfColorsFromImage(It.IsAny<IFormFile>()))
             .Returns([32131, 32342, 31341, 23421]);

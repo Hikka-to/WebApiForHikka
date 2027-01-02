@@ -23,7 +23,9 @@ public class AnimeBackdropController(
     IHttpContextAccessor httpContextAccessor,
     IAnimeService animeService,
     IFileHelper fileHelper,
+#pragma warning disable CS9113
     IColorHelper colorHelper,
+#pragma warning restore CS9113
     ILinkFactory linkFactory
 )
     : CrudController<
@@ -40,9 +42,10 @@ public class AnimeBackdropController(
     {
         try
         {
-            var file = fileHelper.GetFile(ControllerStringConstants.AnimeBackdropPath, imageName);
+            var safePath = fileHelper.GetSafeFilePath(ControllerStringConstants.AnimeBackdropPath, imageName);
 
-            return File(file, ControllerStringConstants.JsonImageReturnType, imageName);
+            return PhysicalFile(safePath, ControllerStringConstants.JsonImageReturnType, imageName,
+                enableRangeProcessing: true);
         }
         catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException)
         {
@@ -65,15 +68,12 @@ public class AnimeBackdropController(
 
         model.Anime = (await animeService.GetAsync(dto.AnimeId, cancellationToken))!;
 
-        model.Path =
-            fileHelper.UploadFileImage(dto.Image, ControllerStringConstants.AnimeBackdropPath);
+        var uploaded = fileHelper.UploadImageWithMetadata(dto.Image, ControllerStringConstants.AnimeBackdropPath);
 
-        model.Colors = colorHelper.GetListOfColorsFromImage(dto.Image);
-
-        var heightWidth = fileHelper.GetHeightAndWidthOfImage(dto.Image);
-
-        model.Width = heightWidth.width;
-        model.Height = heightWidth.height;
+        model.Path = uploaded.FilePath;
+        model.Colors = uploaded.Colors;
+        model.Width = uploaded.Width;
+        model.Height = uploaded.Height;
 
         var createdId = await CrudService.CreateAsync(model, cancellationToken);
 
@@ -95,23 +95,14 @@ public class AnimeBackdropController(
 
         var path = await CrudService.GetImagePathAsync(dto.Id);
 
-        if (path == null)
-        {
-            model.Path =
-                fileHelper.UploadFileImage(dto.Image, ControllerStringConstants.AnimeBackdropPath);
-        }
-        else
-        {
-            fileHelper.OverrideFileImage(dto.Image, path);
-            model.Path = path;
-        }
+        var uploaded = path == null
+            ? fileHelper.UploadImageWithMetadata(dto.Image, ControllerStringConstants.AnimeBackdropPath)
+            : fileHelper.OverrideImageWithMetadata(dto.Image, path);
 
-        model.Colors = colorHelper.GetListOfColorsFromImage(dto.Image);
-
-        var heightWidth = fileHelper.GetHeightAndWidthOfImage(dto.Image);
-
-        model.Width = heightWidth.width;
-        model.Height = heightWidth.height;
+        model.Path = uploaded.FilePath;
+        model.Colors = uploaded.Colors;
+        model.Width = uploaded.Width;
+        model.Height = uploaded.Height;
 
         await CrudService.UpdateAsync(model, cancellationToken);
 

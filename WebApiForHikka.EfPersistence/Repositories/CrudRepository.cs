@@ -63,12 +63,18 @@ public abstract class CrudRepository<TModel>(HikkaDbContext dbContext) : ICrudRe
     public virtual async Task<PaginatedCollection<TModel>> GetAllAsync(FilterPagination dto,
         CancellationToken cancellationToken)
     {
+        return await PaginateAsync(DbContext.Set<TModel>().AsQueryable(), dto, cancellationToken);
+    }
+
+    protected async Task<PaginatedCollection<TModel>> PaginateAsync(
+        IQueryable<TModel> query,
+        FilterPagination dto,
+        CancellationToken cancellationToken)
+    {
         var pageNumber = Math.Max(dto.PageNumber, SharedNumberConstatnts.MinPageNumber);
         var pageSize = Math.Clamp(dto.PageSize, SharedNumberConstatnts.MinPageSize,
             SharedNumberConstatnts.MaxPageSize);
         var skipLong = (long)(pageNumber - 1) * pageSize;
-
-        var query = DbContext.Set<TModel>().AsQueryable();
 
         query = dto.Filters.Aggregate(query,
             (current, filter) => Filter(current, filter));
