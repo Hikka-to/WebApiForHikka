@@ -18,7 +18,7 @@ public static class GetAnimeRatingModels
             CreateAt = default,
             Number = 2,
             UpdateAt = default,
-            RewiewId = Guid.NewGuid()
+            ReviewId = Guid.NewGuid()
         };
     }
 
@@ -33,7 +33,7 @@ public static class GetAnimeRatingModels
             CreateAt = DateTime.Now,
             Number = 3,
             UpdateAt = default,
-            RewiewId = Guid.NewGuid()
+            ReviewId = Guid.NewGuid()
         };
     }
 

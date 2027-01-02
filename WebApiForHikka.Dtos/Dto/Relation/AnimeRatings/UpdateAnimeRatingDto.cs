@@ -13,7 +13,7 @@ namespace WebApiForHikka.Dtos.Dto.Relation.AnimeRatings;
 [ExportTsInterface]
 public class UpdateAnimeRatingDto : ModelDto
 {
-    [EntityValidation<Review>] public required Guid ReviewId { get; set; }
+    [EntityValidation<Review>] public Guid? ReviewId { get; set; }
     [EntityValidation<User>] public required Guid UserId { get; set; }
     [EntityValidation<Anime>] public required Guid AnimeId { get; set; }
 

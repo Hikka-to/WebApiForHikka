@@ -231,7 +231,7 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.Property<int>("Number")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("RewiewId")
+                    b.Property<Guid?>("ReviewId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("SecondId")
@@ -242,6 +242,9 @@ namespace WebApiForHikka.EfPersistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ReviewId")
+                        .IsUnique();
 
                     b.HasIndex("SecondId");
 
@@ -1497,9 +1500,6 @@ namespace WebApiForHikka.EfPersistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("AnimeRatingId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("Body")
                         .IsRequired()
                         .HasMaxLength(2048)
@@ -1520,8 +1520,6 @@ namespace WebApiForHikka.EfPersistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("AnimeRatingId");
 
                     b.ToTable("Reviews");
                 });
@@ -1897,6 +1895,10 @@ namespace WebApiForHikka.EfPersistence.Migrations
                         .HasForeignKey("FirstId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("WebApiForHikka.Domain.Models.WithoutSeoAddition.Review", null)
+                        .WithOne("AnimeRating")
+                        .HasForeignKey("WebApiForHikka.Domain.Models.Relation.AnimeRating", "ReviewId");
 
                     b.HasOne("WebApiForHikka.Domain.Models.WithSeoAddition.Anime", "Second")
                         .WithMany()
@@ -2457,17 +2459,6 @@ namespace WebApiForHikka.EfPersistence.Migrations
                     b.Navigation("Anime");
                 });
 
-            modelBuilder.Entity("WebApiForHikka.Domain.Models.WithoutSeoAddition.Review", b =>
-                {
-                    b.HasOne("WebApiForHikka.Domain.Models.Relation.AnimeRating", "AnimeRating")
-                        .WithMany()
-                        .HasForeignKey("AnimeRatingId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("AnimeRating");
-                });
-
             modelBuilder.Entity("WebApiForHikka.Domain.Models.WithoutSeoAddition.ReviewLike", b =>
                 {
                     b.HasOne("WebApiForHikka.Domain.Models.WithoutSeoAddition.Review", "Review")
@@ -2626,6 +2617,12 @@ namespace WebApiForHikka.EfPersistence.Migrations
             modelBuilder.Entity("WebApiForHikka.Domain.Models.WithSeoAddition.Tag", b =>
                 {
                     b.Navigation("Tags");
+                });
+
+            modelBuilder.Entity("WebApiForHikka.Domain.Models.WithoutSeoAddition.Review", b =>
+                {
+                    b.Navigation("AnimeRating")
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
